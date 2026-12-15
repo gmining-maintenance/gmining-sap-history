@@ -14,7 +14,7 @@ try{
  browser=await chromium.launch({headless:true});
  const context=await browser.newContext(),external=[],errors=[];
  await context.route('**/*',route=>{let url=route.request().url();if(!url.startsWith(origin+'/')&&!url.startsWith('blob:')&&!url.startsWith('data:')){external.push(url);return route.abort()}return route.continue()});
- const page=await context.newPage();page.on('pageerror',err=>errors.push(err.message));
+ const page=await context.newPage();page.on('pageerror',err=>errors.push(err.message));page.on('console',m=>{if(m.type()==='error')console.log('Browser diagnostic:',m.text())});
  await page.goto(origin+'/analytics.html');
  await page.waitForFunction(()=>document.getElementById('workspace').hidden);
  assert.equal(await page.locator('#summary').textContent(),'Nenhum arquivo carregado.');

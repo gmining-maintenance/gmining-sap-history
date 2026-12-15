@@ -3,19 +3,19 @@ import {Table, vectorFromArray, Utf8, Float64, Int32} from 'apache-arrow';
 import {buildWhere,projection,pivotQuery} from '../src/history-sql.mjs';
 export {matchesFilter} from '../src/history-sql.mjs';
 export async function openDatabase(rows,norm,baseURL=new URL('./',import.meta.url)){
-  let worker,db,conn;
+  let worker,db,conn,stage='worker';
   const close=async()=>{try{if(conn)await conn.close()}finally{if(db)await db.terminate();else worker?.terminate()}};
   try{
     worker=new Worker(new URL('duckdb-browser-mvp.worker.js',baseURL));
-    db=new duckdb.AsyncDuckDB(new duckdb.VoidLogger(),worker);
-    await db.instantiate(new URL('duckdb-mvp.wasm',baseURL).href);
-    conn=await db.connect();
+    stage='client'; db=new duckdb.AsyncDuckDB(new duckdb.VoidLogger(),worker);
+    stage='WASM'; await db.instantiate(new URL('duckdb-mvp.wasm',baseURL).href);
+    stage='connect'; conn=await db.connect();
     // No extensions or user-provided SQL. Database is in-memory only.
-    await conn.query("SET autoinstall_known_extensions=false");
+    stage="extension policy"; await conn.query("SET autoinstall_known_extensions=false");
     await conn.query("SET autoload_known_extensions=false");
-    const p=projection(rows,norm),vectors={};
+    stage='Arrow projection'; const p=projection(rows,norm),vectors={};
     for(const [k,a] of Object.entries(p))vectors[k]=vectorFromArray(a,k==='rid'?new Int32():k==='costReal'||k==='costPlan'?new Float64():new Utf8());
-    await conn.insertArrowTable(new Table(vectors),{name:'orders',create:true});
+    stage='Arrow insert'; await conn.insertArrowTable(new Table(vectors),{name:'orders',create:true});
     const run=async(sql,params)=>{
       if(!params.length)return conn.query(sql);
       const stmt=await conn.prepare(sql);
@@ -23,5 +23,5 @@ export async function openDatabase(rows,norm,baseURL=new URL('./',import.meta.ur
     };
     return {async select(filters){const {where,params}=buildWhere(filters);const result=await run('SELECT rid FROM orders'+where+' ORDER BY rid',params);return Array.from(result.getChild('rid'),Number)},
       async pivot(filters,dim,metric){const {sql,params}=pivotQuery(filters,dim,metric),result=await run(sql,params);return Array.from(result,r=>({label:String(r.label),currency:r.currency==null?'':String(r.currency),value:r.value==null?null:Number(r.value),covered:r.covered==null?null:Number(r.covered)}))},close};
-  }catch(err){try{await close()}catch{}throw err}
+  }catch(err){try{await close()}catch{}throw new Error(stage+': '+(err?.message||String(err)))}
 }
