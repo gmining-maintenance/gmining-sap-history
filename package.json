@@ -1,0 +1,14 @@
+{
+  "name": "analise-historico-manutencao-sap",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:standalone": "node scripts/build-standalone.mjs",
+    "check:standalone": "node scripts/build-standalone.mjs --check",
+    "test": "node --test tests/*.test.mjs && npm run check:standalone"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

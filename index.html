@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Análise de Histórico de Manutenção SAP</title>
+<style>
+:root{--bg:#f2f5f7;--ink:#182d37;--sub:#57707c;--blue:#005471;--gold:#c3942c;--line:#d4dfe3;--panel:#fff;--green:#0d775d;--red:#b45140;--radius:15px;--shadow:0 7px 26px #143f4e0e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(22px,2.5vw,31px);line-height:1.12}h2{font-size:22px}h3{font-size:15px}
+small,.muted{color:var(--sub)}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:10px 14px;color:var(--ink);background:white;font-weight:650}
+button:hover{border-color:var(--blue)}button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button.secondary{background:#edf4f6}
+button:disabled{opacity:.42;cursor:not-allowed}input,select{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0;background:#fff;color:var(--ink)}
+input[type=file]{max-width:100%}input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px}
+header{background:linear-gradient(110deg,#073d51,#005471);color:white;border-bottom:5px solid var(--gold)}
+.container{max-width:1510px;margin:0 auto;padding:22px}
+.top{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{text-transform:uppercase;letter-spacing:.15em;color:#f0c875;font-size:11px;font-weight:800}
+header p{color:#d3e7ed;margin:8px 0 0}
+.privacy{font-size:12px;border:1px solid #7ba9b5;padding:8px 12px;border-radius:999px;background:#16516a;white-space:normal}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tabs button{color:#d8eaf0;background:#11536b;border-color:#387389;border-radius:12px 12px 0 0}
+.tabs button.active{background:var(--bg);color:var(--blue);border-color:var(--bg)}
+main{padding-top:22px}.view{display:none}.view.active{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.grid{display:grid;gap:14px}.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:17px}
+.stat{padding:15px;background:white;border:1px solid var(--line);border-radius:12px}.stat b{display:block;font-size:24px;color:var(--blue);line-height:1.1}.stat span{display:block;margin-top:5px;font-size:12px;color:var(--sub)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}.toolbar>input,.toolbar>select{flex:1;min-width:180px;max-width:360px}
+.notice{padding:12px 15px;border-left:4px solid var(--gold);background:#faf6ed;border-radius:8px;margin:12px 0;color:#5e4e2b}
+.warning{border-left-color:var(--red);background:#fff0ee;color:#7a3932}
+.good{border-left-color:var(--green);background:#eef8f3;color:#1c614f}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th,td{border-bottom:1px solid #e4e9ec;padding:10px 11px;text-align:left;vertical-align:top;max-width:390px;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;background:#eaf1f4;color:#254653;z-index:1}
+tr:hover td{background:#f7fbfc}.tablewrap{overflow:auto;max-height:480px;border:1px solid var(--line);border-radius:10px}
+code{font-family:Consolas,monospace;background:#eef4f5;padding:2px 4px;border-radius:4px}
+.tag{display:inline-block;background:#edf4f7;border-radius:99px;color:#315763;padding:2px 8px;font-weight:700;font-size:11px}
+.tag.ok{color:#0d775d;background:#e8f7ef}.tag.warn{color:#966716;background:#fcf1d6}.tag.bad{color:#ad3f30;background:#fcebe8}
+.bar{height:12px;background:#e6edef;border-radius:20px;overflow:hidden;min-width:80px}.bar>i{display:block;height:100%;background:var(--blue)}
+.split{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.headline{font-weight:800;color:var(--blue);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.result{min-height:72px}.help{line-height:1.65;color:var(--sub)}
+.fileline{display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;align-items:center}
+#log{font:12px/1.5 Consolas,monospace;max-height:140px;overflow:auto;white-space:pre-wrap;background:#f5f8f9;padding:12px;border-radius:8px}
+.pill{font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:99px;color:var(--sub)}
+footer{font-size:12px;color:var(--sub);text-align:center;padding:26px 16px}
+@media(max-width:1000px){.summary{grid-template-columns:repeat(3,1fr)}.cols2,.cols3{grid-template-columns:1fr}.fileline{grid-template-columns:1fr}}
+@media(max-width:580px){.summary{grid-template-columns:repeat(2,1fr)}.container{padding:14px}.panel{padding:14px}.tabs{gap:3px}.tabs button{padding:10px 8px;font-size:12px}.stat b{font-size:20px}}
+.dash-selection-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;max-height:310px;overflow:auto;padding:3px}
+.dash-machine-choice{border:1px solid var(--line);border-radius:10px;padding:11px;background:#f9fbfc;display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.dash-machine-choice:hover{border-color:var(--blue)}
+.dash-machine-choice b{display:block;color:var(--blue)}
+.dash-machine-choice small{display:block;color:var(--sub)}
+.dash-machine-choice input{flex:none;margin-top:3px}
+@media print{#dashboard .panel:not(:last-child),header,footer{display:none!important}#dashboard .panel:last-child{border:0;box-shadow:none;padding:0}}
+.session-shortcut{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:9px 0 13px}
+.session-shortcut span{color:#d5e6ea;font-size:12px}
+.session-shortcut button{padding:7px 12px;border:1px solid #c8d8dc;border-radius:8px;background:#f4f8fa;color:#164659;font-weight:750;cursor:pointer}
+@media(max-width:620px){.session-shortcut{justify-content:flex-start}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+<header><div class="container">
+  <div class="top"><div><div class="eyebrow">Engenharia de manutenção · ferramenta local</div>
+    <h1>Histórico de Manutenção SAP</h1>
+    <p>Enriquecimento de cadastros, materiais reservados e análise de intervenções por objeto técnico.</p></div>
+    <span class="privacy">Arquivos processados no seu navegador · Sem servidor de upload</span></div>
+  <nav class="tabs" aria-label="Módulos">
+    <button class="active" data-tab="cadastros">01 · Cadastros técnicos</button>
+    <button data-tab="materiais">02 · Materiais & MB24</button>
+    <button data-tab="historico">03 · Ordens & rodante</button>
+    <button data-tab="ciclo">04 · Ciclo de vida</button>
+    <button data-tab="dashboard">05 · Dashboard</button>
+  </nav>
+  <div class="session-shortcut" role="group" aria-label="Sessão de todas as abas">
+   <span id="globalSessionInfo">Sessão em memória · Todas as abas</span>
+   <button id="globalExportSession" type="button">Exportar sessão completa (.json.gz)</button>
+   <button id="globalImportSession" type="button">Restaurar sessão completa</button>
+   <input id="globalSessionFile" type="file" accept=".json,.json.gz,.gz" style="display:none">
+  </div>
+</div></header>
+<main class="container">
+<section id="cadastros" class="view active">
+ <div class="panel">
+  <div class="split"><div><h2>01 · Enriquecimento dos dados mestres</h2>
+   <p class="help">Importe qualquer combinação de IW39, IW29, equipamentos e locais de instalação. O sistema detecta os cabeçalhos, concilia as chaves técnicas e cria dicionários reutilizáveis para exportação.</p></div>
+  </div>
+  <div class="fileline"><input id="filesCatalog" type="file" multiple accept=".xlsx,.xls,.csv,.tsv">
+    <select id="roleCatalog" aria-label="Tipo de base"><option value="auto">Detectar automaticamente pelo cabeçalho</option>
+     <option value="equipment">Equipamentos</option><option value="locations">Locais de instalação</option>
+     <option value="orders">IW39 / Ordens</option><option value="notes">IW29 / Notas</option></select>
+    <button class="primary" id="btnCatalog">Importar planilhas</button></div>
+ </div>
+ <div class="panel" id="sessionManager">
+  <div class="headline">Trabalho contínuo · sem repetir as cinco cargas</div>
+  <h2>Pacote enriquecido e sessão portátil</h2>
+  <p class="help">Depois da primeira importação, salve um pacote Excel com todas as bases e/ou um JSON de sessão. Ao voltar, basta importar <strong>um único arquivo</strong> para restaurar o contexto e calcular diretamente. Nada é enviado ao GitHub.</p>
+  <div class="toolbar">
+    <button id="exportBundle" class="primary">Exportar pacote Excel completo</button>
+    <button id="exportSession">Exportar sessão JSON</button>
+    <button id="exportSessionGzip">Exportar JSON compacto (.gz)</button>
+    <button id="exportLifeQuick">Exportar ciclo de vida</button>
+  </div>
+  <div class="grid cols2">
+    <div>
+     <h3>Reabrir pacote Excel (.xlsx)</h3>
+     <div class="fileline"><input type="file" id="fileBundle" accept=".xlsx,.xls">
+       <span class="pill">Equipamentos · Locais · IW39 · IW29 · MB24</span>
+       <button id="importBundle">Carregar pacote único</button></div>
+    </div>
+    <div>
+     <h3>Restaurar JSON de sessão</h3>
+     <div class="fileline"><input type="file" id="fileSession" accept=".json,.json.gz,.gz,application/json,application/gzip">
+       <span class="pill">Restabelece bases e filtros</span>
+       <button id="importSession">Restaurar sessão</button></div>
+    </div>
+  </div>
+  <div class="notice warning">Atenção: o JSON e o Excel enriquecido contêm dados reais e identificadores da empresa. Salve-os somente em local corporativo autorizado; não publique no GitHub ou Pages. Fechar a aba sem exportar não preserva a sessão.</div>
+ </div>
+ <div class="summary" id="datasetMetrics"></div>
+ <div class="panel">
+  <div class="split"><div><h3>Dicionário técnico consolidado</h3><p class="muted">Identificadores, denominações, status, prioridades, pessoas, atividades e outros domínios observados nas exportações.</p></div>
+   <button id="exportDictionary">Exportar dicionário</button></div>
+  <div class="toolbar"><input id="searchDictionary" placeholder="Buscar código, descrição, campo ou origem">
+   <select id="filterDictionary"><option value="">Todos os campos</option></select>
+   <select id="enrichRole"><option value="orders">Enriquecer ordens</option><option value="notes">Enriquecer notas</option><option value="equipment">Enriquecer equipamentos</option><option value="locations">Enriquecer locais</option></select>
+   <button id="exportEnriched">Exportar base enriquecida</button></div>
+  <p id="dictCount" class="muted"></p><div class="tablewrap"><table id="dictionaryTable"></table></div>
+ </div>
+ <div class="grid cols2"><div class="panel"><h3>Regras de conciliação</h3>
+   <p class="help">1. Preferir o identificador de equipamento existente na ordem. 2. Resolver a denominação a partir do mestre de equipamentos. 3. Se não houver equipamento, tentar vínculo inequívoco com a hierarquia do local. 4. Se não houver correspondência confiável, preservar o local funcional como objeto técnico independente.</p>
+   <div class="notice">Locais genéricos de oficina não identificam, por si só, uma máquina específica. A inferência por TAG é sinalizada como confiança média e deve ser validada.</div></div>
+ <div class="panel"><h3>Arquivos importados</h3><div id="loadedFiles" class="result muted">Nenhum arquivo carregado.</div><div class="toolbar"><button id="resetAll">Limpar toda a sessão</button></div><div id="log" aria-live="polite">Aguardando importação.</div></div></div>
+</section>
+<section id="materiais" class="view">
+ <div class="panel"><h2>02 · Materiais e reservas</h2>
+  <p class="help">A base MB24 permite mapear os materiais demandados, as reservas e as ordens relacionadas, sem exigir o cadastro completo de materiais. Isso identifica <strong>necessidade e vínculo</strong>, não confirma saída física ou aplicação.</p>
+  <div class="fileline"><input id="filesMaterials" type="file" multiple accept=".xlsx,.xls,.csv,.tsv">
+   <span class="pill">Detecção de MB24 pela presença de Reserva + Material</span>
+   <button class="primary" id="btnMaterials">Importar MB24</button></div>
+ </div>
+ <div class="summary" id="materialMetrics"></div>
+ <div class="panel"><div class="split"><div><h3>Catálogo observado na MB24</h3><p class="muted">Códigos, textos e associação com ordens, somente do arquivo fornecido.</p></div>
+   <button id="exportMaterials">Exportar materiais enriquecidos</button></div>
+  <div class="toolbar"><input id="searchMaterials" placeholder="Buscar código, material ou descrição"></div>
+  <div class="tablewrap"><table id="materialsTable"></table></div>
+  <div class="notice">Materiais sem código SAP também permanecem no catálogo; quantidades são somadas somente dentro da mesma unidade. A quantidade necessária e os registros da reserva não devem ser confundidos com movimentações confirmadas (MB51 / documentos de material). A análise de vida útil não considera uma simples reserva como prova de troca.</div>
+ </div>
+</section>
+<section id="historico" class="view">
+ <div class="panel"><h2>03 · Histórico de ordens e primeiro relatório especial</h2>
+   <p class="help">Consulte as ordens por equipamento ou local, agregue notas e reservas e identifique intervenções de material rodante. A classificação é auditável e preserva serviços que apenas mencionam esteira, inspeções e trocas planejadas.</p>
+   <div class="fileline"><input id="filesHistory" type="file" multiple accept=".xlsx,.xls,.csv,.tsv">
+    <span class="pill">IW39 / IW29 aceitas individualmente</span>
+    <button class="primary" id="btnHistory">Importar histórico</button></div>
+ </div>
+ <div class="summary" id="historyMetrics"></div>
+ <div class="panel">
+  <div class="split"><div><div class="headline">Relatório especial 01</div>
+    <h2>Intervalo entre trocas de material rodante</h2></div>
+   <button id="exportRodante">Exportar relatório e evidências</button></div>
+  <div class="toolbar">
+   <select id="componentFilter" aria-label="Componente">
+    <option value="esteira completa">Esteira completa / corrente de esteira</option>
+    <option value="roletes">Roletes</option><option value="roda guia">Roda guia</option>
+    <option value="roda motriz / segmento">Roda motriz / segmento</option>
+    <option value="sapatas / fixações">Sapatas / fixações</option>
+    <option value="tensionamento">Tensionamento</option>
+    <option value="pinos e buchas">Pinos / buchas</option><option value="proteções">Proteções</option>
+    <option value="material rodante geral">Rodante geral</option><option value="todos">Todos os componentes</option>
+   </select>
+   <input id="assetFilter" placeholder="Filtrar máquina, TAG ou denominação">
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="allowProxy" checked> Usar datas de referência (Data-base → Fim da avaria → Entrada)</label>
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="allowWeak"> Incluir eventos com evidência insuficiente</label>
+  </div><div class="toolbar">
+   <label for="closingStatuses">Status indicativos de conclusão:</label><input id="closingStatuses" value="ENTE ENCE" aria-label="Status conclusivos separados por espaço">
+   <label for="cancelStatuses">Status de cancelamento:</label><input id="cancelStatuses" value="NEXE CANC" aria-label="Status de cancelamento separados por espaço">
+  </div>
+  <div id="rodanteWarning" class="notice"></div>
+  <div class="summary" id="rodanteMetrics"></div>
+  <h3>Custos e composição das intervenções</h3>
+  <p class="help">Análise dos custos planejados e reais da ordem e dos materiais reservados. Custo da ordem não significa, necessariamente, custo exclusivo do rodante; ausência na MB24 não prova ausência de consumo.</p>
+  <div class="tablewrap"><table id="costClassTable"></table></div>
+  <h3 style="margin-top:18px">Ordens — comparação financeira e evidências de execução</h3>
+  <div class="tablewrap"><table id="costOrderTable"></table></div>
+  <h3 style="margin-top:18px">Materiais associados às ordens — MB24</h3>
+  <div class="tablewrap"><table id="materialsOrderTable"></table></div>
+  <p class="muted" id="materialOrderCount"></p>
+  <h3 style="margin-top:18px">Primeira troca observada — aquisição / entrada em serviço</h3>
+  <p class="help">A data de entrada em serviço, quando fornecida no cadastro, prevalece sobre a Data de aquisição. A aquisição oferece somente o tempo transcorrido desde a compra, não prova a vida de uma esteira original. É possível acrescentar a coluna “Data de entrada em serviço” na planilha de equipamentos antes do upload.</p>
+  <div class="tablewrap"><table id="firstLifeTable"></table></div>
+  <h3 style="margin-top:18px">Comparação entre objetos técnicos</h3>
+  <div id="lifeChart" style="margin:10px 0 18px"></div>
+  <h3>Vida entre eventos por objeto, componente e lado</h3>
+  <div class="tablewrap"><table id="intervalTable"></table></div>
+  <p id="intervalCount" class="muted"></p>
+  <h3 style="margin-top:18px">Eventos considerados e rastreabilidade</h3>
+  <div class="tablewrap"><table id="eventsTable"></table></div>
+  <h3 style="margin-top:18px">Ordens candidatas à classificação</h3>
+  <div class="tablewrap"><table id="candidatesTable"></table></div>
+ </div>
+ <div class="panel"><h3>Consulta geral de ordens enriquecidas</h3>
+  <div class="toolbar"><input id="searchOrders" placeholder="Buscar ordem, descrição, equipamento, local ou material"></div>
+  <div class="tablewrap"><table id="ordersTable"></table></div>
+  <p class="muted">A tabela apresenta as primeiras 120 linhas correspondentes para manter a interface responsiva. Exportações completas são geradas diretamente na sessão local.</p>
+ </div>
+ <div class="grid cols2"><div class="panel"><h3>Definição correta de indicadores</h3>
+  <p class="help"><strong>Intervalo calendário entre trocas:</strong> diferença de dias entre duas substituições comparáveis do mesmo item, lado e ativo. <strong>Vida operacional em horas:</strong> diferença entre horímetros registrados nas intervenções, não estimável apenas com IW39/MB24 sem histórico de medidores.</p></div>
+  <div class="panel"><h3>Limitações explícitas</h3><p class="help">Data-base, abertura da ordem, fechamento e reserva são marcos diferentes. Ordens sem registro de execução permanecem como candidatas; componentes individuais não podem ser misturados com conjuntos completos; alterações de equipamento dentro de local funcional exigem histórico de instalação para conciliação definitiva.</p></div></div>
+</section>
+
+<section id="ciclo" class="view">
+ <div class="panel">
+  <div class="split"><div><div class="headline">Relatório especial 02</div>
+   <h2>Ciclo de vida das esteiras — cada máquina, lado e ordem SAP</h2>
+   <p class="help">Conciliação simultânea dos equipamentos, locais de instalação, ordens, notas e reservas. A coluna <strong>Ordem da troca</strong> preserva o número exato da OS; materiais e datas utilizadas ficam nas trilhas de auditoria.</p></div>
+   <button id="exportLifecycle" class="primary">Exportar relatório completo</button></div>
+  <div class="toolbar">
+   <input id="lifeAssetFilter" placeholder="Filtrar TAG, modelo ou equipamento">
+   <label>Data de corte <input type="date" id="lifeAsOf"></label>
+   <label style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="lifeAllowWeak"> Incluir trocas de evidência fraca</label>
+  </div>
+  <div class="summary" id="lifeMetrics"></div>
+  <div id="lifeInfo" class="notice"></div>
+ </div>
+ <div class="panel">
+   <h3>Visão por equipamento — inclusive máquinas com uma ou nenhuma troca identificada</h3>
+   <p class="muted">A quantidade de ordens distintas não é duplicada quando os dois lados foram substituídos na mesma OS.</p>
+   <div class="tablewrap"><table id="lifeEquipmentTable"></table></div>
+ </div>
+ <div class="panel">
+  <h3>Eventos prováveis de substituição integral — OS principal e OS de apoio</h3>
+  <p class="help">Relação rigorosa: escopo da intervenção, assinatura do conjunto de materiais e custos reais. A data poderá vir do Fim da avaria ou de uma OS de substituição relacionada, sempre com a fonte identificada. Uma OS sem lado definido continua na lista por equipamento, sem gerar artificialmente dois ciclos físicos.</p>
+  <div class="tablewrap"><table id="lifeInferredEventsTable"></table></div>
+ </div>
+ <div class="panel">
+   <h3>Ciclo individual e ordem exata da substituição</h3>
+   <p class="muted">O primeiro ciclo utiliza entrada em serviço quando disponível; caso contrário, a aquisição é identificada como aproximação. Para ciclos posteriores, usa-se a OS da substituição anterior como marco. Todas as datas são referências e não comprovam execução.</p>
+   <div class="tablewrap"><table id="lifeCyclesTable"></table></div>
+ </div>
+ <div class="panel">
+   <h3>Ordens auditadas e justificativas — não perder falsos positivos ou pendências</h3>
+   <div class="tablewrap"><table id="lifeAuditTable"></table></div>
+ </div>
+ <div class="panel">
+   <h3>Materiais reservados vinculados às ordens</h3>
+   <div class="tablewrap"><table id="lifeMaterialsTable"></table></div>
+   <h3 style="margin-top:18px">Ciclos ainda em aberto (censurados)</h3>
+   <div class="tablewrap"><table id="lifeOpenTable"></table></div>
+ </div>
+</section>
+
+<section id="dashboard" class="view">
+ <div class="panel">
+  <div class="split"><div><div class="headline">Gerador de relatório · Offline · Dados em memória</div>
+    <h2>Dashboard de ciclo de vida do material rodante</h2>
+    <p class="help">Escolha as máquinas que entram no relatório. Cada equipamento apresenta TAG, tipo, modelo, início de operação aproximado, ciclo em dias, quantidade de ordens de troca e histórico de custos. Clique em <strong>Ver materiais</strong> na linha da OS para consultar as reservas.</p></div>
+    <button id="dashExportHtml" class="primary">Exportar dashboard HTML</button></div>
+  <div class="notice warning">O dashboard exportado incorpora os dados das máquinas selecionadas. É um arquivo privado: mantenha-o em pasta corporativa autorizada. Não o publique no GitHub, Pages ou repositórios de código.</div>
+  <div class="toolbar">
+    <label><input type="checkbox" id="dashAllowWeak"> Incluir candidatas de evidência fraca</label>
+    <label><input type="checkbox" id="dashShowOther" checked> Mostrar outras intervenções na tabela</label>
+  </div>
+  <div class="toolbar">
+    <button id="dashExportDecisions" type="button">Exportar decisões das OS (.json)</button>
+    <button id="dashImportDecisions" type="button">Importar decisões</button>
+    <input id="dashReviewFile" type="file" accept=".json" style="display:none">
+    <span class="muted">As decisões entram no backup da sessão e nos KPIs revisados.</span>
+  </div>
+  <div class="summary" id="dashStats"></div>
+ </div>
+ <div class="panel">
+  <div class="split"><div><h3>Selecionar equipamentos para o relatório</h3>
+    <p class="muted" id="dashSelectionCount"></p></div>
+    <div class="toolbar"><button id="dashIncludeVisible" type="button">Incluir visíveis</button><button id="dashExcludeVisible" type="button">Excluir visíveis</button></div></div>
+  <div class="toolbar"><input id="dashSearch" placeholder="Filtrar por TAG, modelo ou descrição">
+    <select id="dashFamily"><option value="">Todas as famílias</option></select></div>
+  <div id="dashSelectionList" class="dash-selection-list" role="group" aria-label="Equipamentos incluídos no dashboard"></div>
+ </div>
+ <div class="panel" style="padding:14px">
+  <div class="split"><div><h3>Prévia do relatório por equipamento</h3>
+    <p class="muted">A seleção acima controla os equipamentos exibidos e exportados. Valores de custo representam a ordem completa; as datas-base são planejadas.</p></div>
+    <span id="dashPreviewCount" class="pill"></span></div>
+  <div id="dashPreview"></div>
+ </div>
+</section>
+</main>
+<footer>Projeto aberto, sem dados de empresa embarcados · Processamento em memória, sem cookies, analytics ou armazenamento persistente · Uso técnico sujeito à validação do histórico SAP.</footer>
+<script type="module">
+import {ROLES,detectRole,createModel,analyzeRodante,analyzeLifecycle,serializeSession,restoreSession,enrichRows,exportMaterials,key,isoDate} from "./src/engine.js";
+import {DASHBOARD_STYLE,buildDashboardData,renderDashboardCards,generateStandaloneDashboard,recalculateReviewedDashboard,reviewOrderKey,exportReviewFile,importReviewFile,normalizeReviewDecisions} from "./src/dashboard.js";
+
+const state={bases:Object.fromEntries(ROLES.map(r=>[r,[]])),loaded:[],model:null,report:null,lifecycle:null,dashboardExcluded:new Set(),dashboardCore:null,dashboardCacheKey:"",dataVersion:0,dashboardReviews:{}};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function log(v){$("log").textContent=String(new Date().toLocaleTimeString("pt-BR"))+"  "+v+"\n"+$("log").textContent.slice(0,5500);}
+function num(v){return Number(v||0).toLocaleString("pt-BR");}
+function fmtDays(v){return Number.isFinite(v)?v.toLocaleString("pt-BR",{maximumFractionDigits:1})+" dias":"—";}
+function table(id,heads,rows,limit=150) {
+ const out=["<thead><tr>"+heads.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"];
+ for(const row of rows.slice(0,limit))out.push("<tr>"+heads.map((_,i)=>"<td title='"+esc(row[i])+"'>"+esc(row[i])+"</td>").join("")+"</tr>");
+ if(!rows.length)out.push("<tr><td colspan='"+heads.length+"'>Nenhum registro disponível com os filtros atuais.</td></tr>");
+ $(id).innerHTML=out.join("")+"</tbody>";
+}
+function metrics(id,items) {
+ $(id).innerHTML=items.map(x=>"<div class='stat'><b>"+esc(x[0])+"</b><span>"+esc(x[1])+"</span></div>").join("");
+}
+function rebuild(){
+ state.model=createModel(state.bases);
+ state.dataVersion++;
+ if($("globalSessionInfo"))$("globalSessionInfo").textContent=ROLES.reduce((n,r)=>n+state.bases[r].length,0).toLocaleString("pt-BR")+" linhas carregadas · Todas as abas";
+ state.dashboardCore=null;
+ state.dashboardCacheKey="";
+ renderAll();
+ if($("dashboard").classList.contains("active"))renderDashboard();
+}
+function csvRows(content){
+ const d=content.replace(/^\ufeff/,"");
+ const firstLine=d.split(/\r?\n/,1)[0];
+ const sep=(firstLine.match(/;/g)||[]).length>(firstLine.match(/,/g)||[]).length?";":",";
+ const rows=[];let row=[],value="",quote=false;
+ for(let i=0;i<d.length;i++){
+  const c=d[i];
+  if(c==='"'){if(quote&&d[i+1]==='"'){value+='"';i++;}else quote=!quote;}
+  else if(c===sep&&!quote){row.push(value);value="";}
+  else if((c==="\n"||c==="\r")&&!quote){if(c==="\r"&&d[i+1]==="\n")i++;
+    row.push(value);if(row.some(x=>x!==""))rows.push(row);row=[];value="";}
+  else value+=c;
+ }
+ if(value||row.length){row.push(value);rows.push(row);}
+ const headers=rows.shift()||[];
+ return rows.map(r=>Object.fromEntries(headers.map((h,j)=>[h,r[j]??""])));
+}
+async function readSource(file,forced){
+ let datasets=[];
+ if(/\.csv$|\.tsv$/i.test(file.name)){
+  let source=await file.text();
+  if(/\.tsv$/i.test(file.name))source=source.replace(/\t/g,";");
+  const rows=csvRows(source);
+  datasets=[{sheet:"CSV",rows}];
+ } else {
+  if(!globalThis.XLSX)throw new Error("Leitor XLSX indisponível. Verifique o acesso ao CDN ou exporte CSV.");
+  const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
+  datasets=workbook.SheetNames.map(sheet=>({sheet,rows:XLSX.utils.sheet_to_json(workbook.Sheets[sheet],{raw:true,defval:""})}));
+ }
+ const byRole=new Map();
+ for(const item of datasets) {
+  if(!item.rows.length)continue;
+  const declared=item.rows[0]?.__SAP_ROLE;
+  const role=forced!=="auto"?forced:ROLES.includes(declared)?declared:detectRole(Object.keys(item.rows[0]));
+  if(!role)continue;
+  if(!byRole.has(role)||byRole.get(role).rows.length<item.rows.length)byRole.set(role,{...item,role});
+ }
+ if(!byRole.size)throw new Error("Não identifiquei colunas SAP compatíveis em "+file.name+". Escolha o tipo manualmente ou confira o cabeçalho.");
+ return [...byRole.values()].map(item=>({...item,file:file.name}));
+}
+async function importFiles(input,role="auto"){
+ const files=[...$(input).files];
+ if(!files.length){log("Selecione ao menos um arquivo.");return;}
+ for(const file of files)try{
+  const payloads=await readSource(file,role);
+  for(const p of payloads){
+   state.bases[p.role].push(...p.rows);
+   state.loaded.push({file:p.file,sheet:p.sheet,role:p.role,rows:p.rows.length});
+   log("Lido: "+p.role+" / "+p.rows.length+" linhas / "+file.name+" / "+p.sheet);
+  }
+ }catch(e){log("ERRO "+file.name+": "+(e.message||e));}
+ $(input).value="";
+ rebuild();
+}
+function downloadSheets(name,sheets){
+ if(!sheets.length)return log("Não há dados para exportar.");
+ if(globalThis.XLSX){
+  const book=XLSX.utils.book_new();
+  for(const s of sheets){const ws=XLSX.utils.json_to_sheet(s.rows.length?s.rows:[{"Aviso":"Nenhum dado disponível"}]);
+   XLSX.utils.book_append_sheet(book,ws,s.name.slice(0,31));}
+  XLSX.writeFile(book,name+".xlsx"); log("Arquivo exportado localmente: "+name+".xlsx");
+ }else{
+  const s=sheets[0],cols=[...new Set(s.rows.flatMap(r=>Object.keys(r)))];
+  const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
+  const csv=[cols.map(quote).join(";"),...s.rows.map(r=>cols.map(c=>quote(r[c])).join(";"))].join("\r\n");
+  const blob=new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");
+  a.href=url;a.download=name+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }
+}
+function renderCatalog(){
+ const m=state.model;
+ metrics("datasetMetrics",[
+  [num(m.counts.equipment),"Equipamentos"],[num(m.counts.locations),"Locais técnicos"],
+  [num(m.counts.orders),"Ordens IW39"],[num(m.counts.notes),"Notas IW29"],
+  [num(m.dictionaries.length),"Entradas no dicionário"]
+ ]);
+ const dimensions=[...new Set(m.dictionaries.map(x=>x.dimension))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ const current=$("filterDictionary").value;
+ $("filterDictionary").innerHTML='<option value="">Todos os campos</option>'+dimensions.map(x=>"<option value='"+esc(x)+"'>"+esc(x)+"</option>").join("");
+ $("filterDictionary").value=dimensions.includes(current)?current:"";
+ const term=key($("searchDictionary").value),cat=$("filterDictionary").value;
+ const result=m.dictionaries.filter(x=>(!cat||x.dimension===cat)&&(!term||key(x.dimension+" "+x.code+" "+x.description+" "+x.sources).includes(term)));
+ $("dictCount").textContent=num(result.length)+" registros do dicionário; exibindo até 180.";
+ table("dictionaryTable",["Domínio","Código / chave","Denominação","Ocorrências","Origem"],result.map(x=>[x.dimension,x.code,x.description,x.count,x.sources]),180);
+ $("loadedFiles").innerHTML=state.loaded.length?state.loaded.map(f=>"<div class='pill' style='margin:4px 0'><strong>"+esc(f.role)+"</strong> · "+num(f.rows)+" linhas · "+esc(f.file)+" / "+esc(f.sheet)+"</div>").join(""):"Nenhum arquivo carregado.";
+}
+function renderMaterials(){
+ const m=state.model;const list=exportMaterials(m);
+ metrics("materialMetrics",[
+  [num(m.counts.reservations),"Linhas MB24"],[num(list.length),"Materiais distintos"],
+  [num(new Set(m.norm.reservations.map(x=>x.order).filter(Boolean)).size),"Ordens referenciadas"],
+  [num(m.norm.reservations.filter(x=>!x.order).length),"Sem número de ordem"],
+  [num(m.norm.reservations.filter(x=>!x.material).length),"Linhas sem código SAP"]
+ ]);
+ const term=key($("searchMaterials").value);
+ const filtered=list.filter(x=>!term||key(x.Material+" "+x.Descrição).includes(term));
+ table("materialsTable",["Material","Descrição da reserva","UM","Sem cadastro","Linhas","Ordens","Quantidade requerida"],filtered.map(x=>[x.Material,x.Descrição,x.UM,x["Sem cadastro"],x["Linhas MB24"],x["Ordens distintas"],x["Quantidade solicitada (por unidade)"]]),180);
+}
+function renderHistory(){
+ const m=state.model;
+ const withEquip=m.orders.filter(o=>o.identity.level==="equipment").length;
+ metrics("historyMetrics",[
+  [num(m.orders.length),"Ordens distintas"],[num(m.orders.filter(o=>o.notes.length).length),"Ordens com notas"],[num(m.orders.filter(o=>o.reserves.length).length),"Ordens com reservas"],[num(withEquip),"Ordens com equipamento conciliado"],[num(m.orphans.notes),"Notas sem ordem informada"]
+ ]);
+ const term=key($("searchOrders").value);
+ const filtered=m.orders.filter(x=>!term||key(x.id+" "+x.description+" "+x.identity.label+" "+x.fl+" "+x.materialCodes.join(" ")).includes(term));
+ table("ordersTable",["OS","Objeto resolvido","Texto breve","Sistema","Usuário","Prioridade","Atividade","Reservas","Identidade"],filtered.map(x=>[
+  x.id,x.identity.label,x.description,x.sys,x.usr,x.priorityText||x.priority,x.activity,x.materialCount,x.identity.method+" ("+x.identity.confidence+")"
+ ]),120);
+ renderRodante();
+}
+function fmtCost(v){return Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function renderRodante(){
+ const m=state.model,allowProxy=$("allowProxy").checked;
+ const component=$("componentFilter").value,assetPrefix=$("assetFilter").value;
+ const completionStatuses=$("closingStatuses").value.split(/[\s,;]+/).filter(Boolean);
+ const cancellationStatuses=$("cancelStatuses").value.split(/[\s,;]+/).filter(Boolean);
+ const allowWeak=$("allowWeak").checked;
+ const r=analyzeRodante(m,{allowProxy,allowWeak,component,assetPrefix,completionStatuses,cancellationStatuses});
+ state.report=r;
+ metrics("rodanteMetrics",[
+  [num(r.candidates.length),"Ordens relacionadas"],[num(r.eligible.length),"Candidatas a substituição"],
+  [num(r.audit.length),"Eventos datados e agrupados"],[num(r.intervals.length),"Intervalos comparáveis"],
+  [fmtDays(r.meanDays),"Intervalo médio estimado"]
+ ]);
+ $("rodanteWarning").textContent=(allowProxy
+   ?"CRONOLOGIA EXPLORATÓRIA: utiliza Data-base de início prioritariamente; na ausência dela, Fim da avaria e então Data de Entrada. Isso não equivale à data real de execução."
+   :"MODO DATA REAL: sem data de execução preenchida, não será calculado intervalo. As tabelas financeiras continuam disponíveis.")
+  +" Evidências insuficientes: "+num(r.excludedWeak)+". Ordens sem lado: "+num(r.missingSide)+". Datas futuras: "+num(r.futureDated)+". Sem reserva nesta MB24: "+num(r.withoutReservation)+"."
+  +(r.mixingComponents?" Não misturamos médias de componentes diferentes.":"");
+ const maxMean=Math.max(1,...r.summary.map(x=>x.meanDays));
+ $("lifeChart").innerHTML=r.summary.length?r.summary.slice(0,16).map(x=>"<div style=\"display:grid;grid-template-columns:minmax(150px,1fr) 2fr auto;gap:12px;align-items:center;margin:9px 0\"><span class=\"muted\">"+esc(x.asset)+" · "+esc(x.side)+"</span><div class=\"bar\"><i style=\"width:"+Math.round(100*x.meanDays/maxMean)+"%\"></i></div><strong>"+esc(fmtDays(x.meanDays))+"</strong></div>").join(""):"<p class=\"muted\">Ainda não há pares comparáveis: confira tipo de troca, lado, status e datas de referência.</p>";
+ table("costClassTable",["Classe de intervenção","Ordens","Com custo real positivo","Custo real total*","Custo planejado total*","Mediana positiva*","OS com MB24"],r.costByClass.map(x=>[
+  x.operationClass,x.orders,x.withRealCost,fmtCost(x.totalReal),fmtCost(x.totalPlanned),
+  x.medianPositive==null?"—":fmtCost(x.medianPositive),x.withReservation
+ ]),50);
+ table("costOrderTable",["Ordem","Ativo","Classe","Texto","Data-base","Fim avaria","Entrada","Referência","Status","Custo real*","Custo plan.*","Itens MB24","Evidência"],r.financialOrders.slice().sort((a,b)=>b.costReal-a.costReal).map(x=>[
+  x.order,x.asset,x.operationClass,x.description,x.dateBase,x.faultEnd,x.entry,
+  x.referenceSource+" "+x.reference,x.status,fmtCost(x.costReal),fmtCost(x.costPlanned),
+  x.reserveLines,x.evidence
+ ]),220);
+ table("materialsOrderTable",["Ordem","Ativo","Classe","Material","Descrição","UM","Qtd. necessária","Qtd. registro","Eliminado","Registro final"],r.materialsByOrder.map(x=>[
+  x.order,x.asset,x.operationClass,x.code,x.description,x.unit,x.required,x.registered,x.deleted,x.finalFlag
+ ]),200);
+ $("materialOrderCount").textContent=num(r.materialsByOrder.length)+" linhas da MB24 relacionadas a ordens filtradas; exibindo até 200. *Valores monetários na moeda da exportação SAP (não validada pelo programa).";
+ table("firstLifeTable",["Ativo","Lado","Base do cálculo","Data inicial","Primeira troca observada","Dias estimados","Trocas observadas","OS","Evidência"],r.initialLifeEstimates.map(x=>[
+  x.asset,x.side,x.originSource,x.originDate,x.firstDate,x.elapsedDays,x.observedReplacements,x.orders,x.evidence
+ ]),200);
+ table("intervalTable",["Ativo","Componente","Lado","Pares","Média estimada","Mediana","Mínimo","Máximo"],r.summary.map(x=>[
+  x.asset,x.component,x.side,x.intervals,fmtDays(x.meanDays),fmtDays(x.medianDays),fmtDays(x.minDays),fmtDays(x.maxDays)
+ ]),150);
+ $("intervalCount").textContent="Intervalos entre duas datas de referência de ordens candidatas a substituição do mesmo ativo, lado e componente: "+num(r.intervals.length)+". Agrupamento provisório de ordens próximas: "+num(r.clustered)+".";
+ table("eventsTable",["Ativo","Componente","Lado","Data referência","Fonte","Ordens","Custo real total*"],r.audit.map(x=>[
+  x.asset,x.component,x.side,x.date,x.dateSource,x.orders,fmtCost(x.realCost)
+ ]),180);
+ table("candidatesTable",["Ordem","Ativo","Classe","Componente","Lado","Texto","Data-base","Fim avaria","Entrada","Custo real*","Status","Evidência","Itens MB24"],r.candidates.map(o=>[
+  o.id,o.identity.label,o.analysis.operationClass,o.analysis.component,o.analysis.side,o.description,
+  o.analysis.dateBase,o.analysis.faultEnd,o.analysis.entry,fmtCost(o.analysis.costReal),
+  o.sys,o.analysis.evidence,o.reserves.length
+ ]),200);
+}
+function lifecycleOptions(){
+ const asOf=$("lifeAsOf").value||isoDate(new Date());
+ const completionStatuses=$("closingStatuses").value.split(/[\s,;]+/).filter(Boolean);
+ const cancellationStatuses=$("cancelStatuses").value.split(/[\s,;]+/).filter(Boolean);
+ return {allowWeak:$("lifeAllowWeak").checked,assetFilter:$("lifeAssetFilter").value,
+   asOf,completionStatuses,cancellationStatuses};
+}
+function renderLifecycle(){
+ const r=analyzeLifecycle(state.model,lifecycleOptions());
+ state.lifecycle=r;
+ const n=r.metrics;
+ metrics("lifeMetrics",[
+  [num(n.trackedEquipment),"Equipamentos elegíveis"],
+  [num(n.ordersAudited),"Ordens de rodante auditadas"],
+  [num(n.approvedOrders),"OS de troca aceitas"],
+  [num(n.firstEstimates),"Primeiras vidas estimadas"],
+  [num(n.closedIntervals),"Intervalos entre trocas"]
+ ]);
+ $("lifeInfo").textContent="O relatório registra o número exato da OS e todos os materiais reservados. "+
+ "Uma ordem pode substituir os dois lados: são duas esteiras, mas UMA ordem e UM custo. "+
+ "Datas-base não são datas de execução; primeira vida desde aquisição é apenas uma aproximação. "+
+ "OS de componente parcial permanecem na auditoria, mas não entram na vida da esteira completa.";
+ table("lifeEquipmentTable",["Equipamento SAP","Descrição","Família","Aquisição","Em serviço",
+   "OS aceitas","Lados observados","Pares","Média de pares (dias)","Primeiras vidas","OS candidatas","OS aceitas"],r.equipmentSummary.map(x=>[
+   x.equipment,x.asset,x.family,x.acquisition,x.commissioning,x.acceptedOrders,
+   x.observedSides,x.subsequentIntervals,x.meanDays,x.firstLifeEstimates,
+   x.candidateOrders,x.acceptedOrderNumbers
+ ]),900);
+ table("lifeInferredEventsTable",["Equipamento SAP","Ativo","OS principal","OS de apoio",
+   "Data do evento","Fonte da data","Lado","Assinatura de materiais",
+   "Custo real da OS","Custo relativo à mediana*","Dias desde origem*"],r.equipmentEvents.map(x=>[
+   x.equipment,x.asset,x.order,x.relatedOrders,x.date,x.dateSource,x.side,
+   x.materialFamilies+" — "+x.materialEvidence,fmtCost(x.costReal),
+   x.costRatio==null?"—":x.costRatio.toLocaleString("pt-BR",{maximumFractionDigits:1})+"×",
+   x.firstElapsedDays??""
+ ]),500);
+ table("lifeCyclesTable",["Equipamento SAP","Ativo","Lado","Sequência","Tipo",
+   "OS EXATA","OS anterior","OS agrupadas","Data inicial","Data da troca","Dias",
+   "Origem inicial","Fonte da data","Evidência","Custo OS (não duplicar)","Materiais"],r.cycles.map(x=>[
+   x.equipment,x.asset,x.side,x.sequence,x.cycleType,x.order,x.previousOrder,
+   x.groupedOrders,x.begin,x.end,x.days,x.initialSource,x.referenceSource,
+   x.confidence,fmtCost(x.costOfOrders),x.partNumbers
+ ]),650);
+ table("lifeAuditTable",["Equipamento","Ativo","OS exata","Descrição",
+   "Classe","Lado","Status","Evidência","Elegível","Justificativa","Assinatura de materiais","OS apoio",
+   "Data-base","Fim avaria","Entrada","Custo real","Reservas"],r.audit.map(x=>[
+   x.equipment,x.asset,x.order,x.description,x.operationClass,x.side,x.status,
+   x.evidence,x.accepted,x.reason,x.materialEvidence,x.supportingOrders,x.dateBase,x.faultEnd,x.entry,fmtCost(x.costReal),x.reservedMaterials
+ ]),600);
+ table("lifeMaterialsTable",["OS exata","Ativo","Lado","Reserva","Código","Descrição",
+   "Qtd.","UM","Eliminado","Registro final"],r.materialDetails.map(x=>[
+   x.order,x.asset,x.side,x.reservation,x.material,x.description,x.required,x.unit,x.deleted,x.finalFlag
+ ]),600);
+ table("lifeOpenTable",["Ativo","Lado","Última OS","Data-base","Corte","Dias observados (censurados)"],
+   r.openCycles.map(x=>[x.asset,x.side,x.lastOrder,x.lastDate,x.asOf,x.elapsedDays]),600);
+}
+function renderAll(){renderCatalog();renderMaterials();renderHistory();renderLifecycle();}
+
+
+function getDashboardBase(){
+ const status=[$("closingStatuses").value,$("cancelStatuses").value].join("|");
+ const cutoff=$("lifeAsOf").value||isoDate(new Date());
+ const cacheKey=state.dataVersion+"|"+cutoff+"|"+status+"|"+$("dashAllowWeak").checked;
+ if(cacheKey!==state.dashboardCacheKey||!state.dashboardCore){
+   state.dashboardCore=analyzeLifecycle(state.model,{
+     assetFilter:"",allowWeak:$("dashAllowWeak").checked,asOf:cutoff,
+     completionStatuses:$("closingStatuses").value.split(/[\s,;]+/).filter(Boolean),
+     cancellationStatuses:$("cancelStatuses").value.split(/[\s,;]+/).filter(Boolean)
+   });
+   state.dashboardCacheKey=cacheKey;
+ }
+ return state.dashboardCore;
+}
+function dashboardFilterMachines(){
+ const base=state.dashboardPayload?.machines||[];
+ const search=key($("dashSearch").value);
+ const family=$("dashFamily").value;
+ return base.filter(m=>(!family||m.family===family)&&
+   (!search||key(m.tag+" "+m.asset+" "+m.model+" "+m.equipment).includes(search)));
+}
+function renderDashboardSelections(){
+ const items=dashboardFilterMachines();
+ const all=state.dashboardPayload?.machines||[];
+ const selected=all.filter(m=>m.selected!==false);
+ $("dashSelectionCount").textContent=num(selected.length)+" de "+num(all.length)+" equipamentos incluídos. "+
+  num(items.length)+" equipamentos visíveis nos filtros.";
+ $("dashSelectionList").innerHTML=items.map(m=>
+  '<label class="dash-machine-choice"><input type="checkbox" data-dash-equipment="'+esc(m.id)+'"'+
+  (m.selected?' checked':'')+'><span><b>'+esc(m.tag||m.equipment||m.asset)+'</b>'+
+  esc(m.model)+' · '+esc(m.family)+'<small>'+esc(m.asset)+'</small>'+
+  '<small>'+m.changeOrders+' OS candidata(s) de substituição</small></span></label>'
+ ).join("")||'<p class="muted">Nenhum equipamento corresponde à busca.</p>';
+}
+function renderDashboard(){
+ const base=getDashboardBase();
+ const payload=recalculateReviewedDashboard(buildDashboardData(base,{excluded:[...state.dashboardExcluded]}),state.dashboardReviews);
+ state.dashboardPayload=payload;
+ const families=[...new Set(payload.machines.map(m=>m.family))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ const previous=$("dashFamily").value;
+ $("dashFamily").innerHTML='<option value="">Todas as famílias</option>'+families.map(f=>
+  '<option value="'+esc(f)+'">'+esc(f)+'</option>').join("");
+ $("dashFamily").value=families.includes(previous)?previous:"";
+ renderDashboardSelections();
+ const selected=payload.machines.filter(m=>m.selected!==false);
+ const orderSet=new Set();
+ const daysSelected=[];
+ for(const m of selected){
+   for(const o of m.orders)if(o.isChange)orderSet.add(m.id+"|"+o.order);
+   if(m.days!==null&&m.days!==undefined)daysSelected.push(m.days);
+ }
+ metrics("dashStats",[
+  [num(selected.length),"Equipamentos selecionados"],
+  [num(orderSet.size),"Ordens de substituição candidatas"],
+  [num(selected.filter(m=>m.intervalCount>0).length),"Máquinas com intervalos sucessivos"],
+  [num(selected.filter(m=>m.firstCount>0).length),"Máquinas com primeira troca estimada"],
+  [num(selected.filter(m=>m.orders.some(o=>o.materialCount>0)).length),"Máquinas com reservas na base"]
+ ]);
+ $("dashPreviewCount").textContent=num(selected.length)+" máquina(s) no relatório";
+ $("dashPreview").innerHTML='<style>'+DASHBOARD_STYLE+'</style>'+
+  renderDashboardCards(payload,{includeOther:$("dashShowOther").checked,editable:true});
+ if(!selected.length)$("dashPreview").innerHTML='<p class="notice">Selecione pelo menos um equipamento para gerar o dashboard.</p>';
+}
+function setDashboardVisible(checked){
+ const ids=dashboardFilterMachines().map(m=>m.id);
+ for(const id of ids)if(checked)state.dashboardExcluded.delete(id);
+  else state.dashboardExcluded.add(id);
+ renderDashboard();
+}
+function exportDashboardHTML(){
+ const payload=state.dashboardPayload||buildDashboardData(getDashboardBase());
+ const selected={...payload,machines:payload.machines.filter(m=>m.selected!==false)};
+ if(!selected.machines.length)return log("Selecione pelo menos um equipamento antes de exportar.");
+ const html=generateStandaloneDashboard(selected,{includeOther:$("dashShowOther").checked,reviews:state.dashboardReviews});
+ localDownload("dashboard_rodante_"+new Date().toISOString().slice(0,10)+".html",html,"text/html;charset=utf-8");
+ log("Dashboard privado exportado com "+selected.machines.length+" equipamentos. Guardar em ambiente autorizado.");
+}
+function localDownload(name,content,mime){
+ const blob=content instanceof Blob?content:new Blob([content],{type:mime});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function sessionSettings(){
+ return {dashboardReviews:normalizeReviewDecisions(state.dashboardReviews),dashboardExcluded:[...state.dashboardExcluded],dashboardShowOther:$("dashShowOther").checked,dashboardAllowWeak:$("dashAllowWeak").checked,
+  lifeAsOf:$("lifeAsOf").value,lifeAllowWeak:$("lifeAllowWeak").checked,
+   lifeAssetFilter:$("lifeAssetFilter").value,
+   allowWeak:$("allowWeak").checked,allowProxy:$("allowProxy").checked,
+   componentFilter:$("componentFilter").value,assetFilter:$("assetFilter").value,
+   closingStatuses:$("closingStatuses").value,cancelStatuses:$("cancelStatuses").value};
+}
+function restoreSettings(s){
+ state.dashboardReviews=normalizeReviewDecisions(s.dashboardReviews);
+ state.dashboardExcluded=new Set(Array.isArray(s.dashboardExcluded)?s.dashboardExcluded.map(String):[]);
+ if(s.dashboardShowOther!=null)$("dashShowOther").checked=Boolean(s.dashboardShowOther);
+ if(s.dashboardAllowWeak!=null)$("dashAllowWeak").checked=Boolean(s.dashboardAllowWeak);
+ for(const id of ["lifeAsOf","lifeAssetFilter","componentFilter","assetFilter","closingStatuses","cancelStatuses"]){
+  if(s[id]!=null)$(id).value=s[id];
+ }
+ for(const id of ["lifeAllowWeak","allowWeak","allowProxy"])if(s[id]!=null)$(id).checked=Boolean(s[id]);
+}
+function saveSessionJSON(){
+ const rowCount=ROLES.reduce((sum,role)=>sum+state.bases[role].length,0);
+ if(!rowCount)return log("Nenhuma base carregada para salvar.");
+ const data=serializeSession(state.bases,state.loaded,sessionSettings());
+ localDownload("sap_sessao_"+new Date().toISOString().slice(0,10)+".json",
+   JSON.stringify(data),"application/json;charset=utf-8");
+ log("Backup local JSON gerado: "+num(rowCount)+" linhas, incluindo dados corporativos. NÃO publicar no GitHub.");
+}
+async function saveCompressedSessionJSON(){
+ const rows=ROLES.reduce((sum,role)=>sum+state.bases[role].length,0);
+ if(!rows)return log("Sem dados para salvar.");
+ if(typeof CompressionStream==="undefined"){
+  log("Compactação GZIP indisponível: exportando JSON completo sem compactação.");
+  saveSessionJSON();return;
+ }
+ const data=serializeSession(state.bases,state.loaded,sessionSettings());
+ const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+ const compressed=await new Response(blob.stream().pipeThrough(new CompressionStream("gzip"))).blob();
+ localDownload("sap_sessao_"+new Date().toISOString().slice(0,10)+".json.gz",compressed,"application/gzip");
+ log("Backup privado compactado criado: "+num(rows)+" linhas. Não publicar online.");
+}
+async function importSessionJSON(inputId="fileSession"){
+ const file=$(inputId).files[0];
+ if(!file)return log("Selecione o JSON salvo anteriormente.");
+ try{
+   const source=/\.gz$/i.test(file.name)
+     ?await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).text()
+     :await file.text();
+   const parsed=restoreSession(JSON.parse(source));
+   state.bases=parsed.bases;state.loaded=parsed.loaded;
+   restoreSettings(parsed.settings);rebuild();
+   log("Sessão completa restaurada de "+file.name+". Nenhum upload ao servidor.");
+ }catch(e){log("Erro ao restaurar JSON: "+(e.message||e));}
+ $(inputId).value="";
+}
+function makeEnrichedPackage(){
+ if(!globalThis.XLSX)return log("Para salvar pacote Excel, a biblioteca XLSX precisa estar carregada. Use o JSON de sessão offline.");
+ const sheets=[{name:"LEIA_ME",rows:[
+  {Info:"PACOTE LOCAL CONFIDENCIAL - NÃO PUBLICAR NA INTERNET"},
+  {Info:"Reimporte este mesmo arquivo usando 'Carregar pacote único'"},
+  {Info:"A fonte está identificada na coluna __SAP_ROLE"},
+  {Info:"Este arquivo contém todas as linhas originais e as colunas de enriquecimento"}
+ ]}];
+ const labels={equipment:"Equipamentos",locations:"Locais",orders:"Ordens_IW39",
+   notes:"Notas_IW29",reservations:"Reservas_MB24"};
+ for(const role of ROLES){
+  if(!state.bases[role].length)continue;
+  const rows=enrichRows(state.model,role).map(x=>({...x,__SAP_ROLE:role}));
+  sheets.push({name:labels[role],rows});
+ }
+ if(sheets.length===1)return log("Nenhuma base carregada.");
+ downloadSheets("sap_pacote_enriquecido",sheets);
+ log("Pacote completo exportado. A próxima análise pode começar importando apenas este Excel.");
+}
+async function importEnrichedPackage(){
+ const file=$("fileBundle").files[0];
+ if(!file)return log("Selecione o pacote enriquecido XLSX.");
+ try{
+  const results=await readSource(file,"auto");
+  const bases=Object.fromEntries(ROLES.map(role=>[role,[]]));
+  const loaded=[];
+  for(const item of results){
+    bases[item.role]=item.rows;
+    loaded.push({file:file.name,sheet:item.sheet,role:item.role,rows:item.rows.length});
+  }
+  state.bases=bases;state.loaded=loaded;rebuild();
+  log("Pacote Excel restaurado: "+results.map(r=>r.role+"="+r.rows.length).join("; ")+
+    ". Roles não incluídos permanecem vazios; sem envio ao servidor.");
+ }catch(e){log("Erro no pacote: "+(e.message||e));}
+ $("fileBundle").value="";
+}
+function saveLifeReport(){
+ const r=state.lifecycle;
+ if(!r)return log("Calcule o ciclo de vida após importar as bases.");
+ downloadSheets("sap_ciclo_vida_esteiras",[
+  {name:"Equipamentos",rows:r.equipmentSummary},
+  {name:"CiclosPorOS",rows:r.cycles},
+  {name:"EventosInferidos",rows:r.equipmentEvents},
+  {name:"AuditoriaOS",rows:r.audit},
+  {name:"MateriaisPorOS",rows:r.materialDetails},
+  {name:"CiclosEmAberto",rows:r.openCycles}
+ ]);
+}
+
+document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));
+ document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id===btn.dataset.tab));
+ if(btn.dataset.tab==="dashboard")renderDashboard();
+}));
+$("btnCatalog").onclick=()=>importFiles("filesCatalog",$("roleCatalog").value);
+$("btnMaterials").onclick=()=>importFiles("filesMaterials","reservations");
+$("btnHistory").onclick=()=>importFiles("filesHistory","auto");
+for(const id of ["searchDictionary","searchMaterials","searchOrders","assetFilter"])$(id).addEventListener("input",()=>id==="searchDictionary"?renderCatalog():id==="searchMaterials"?renderMaterials():id==="searchOrders"?renderHistory():renderRodante());
+$("filterDictionary").onchange=renderCatalog;
+$("componentFilter").onchange=renderRodante;
+$("allowProxy").onchange=renderRodante;
+$("allowWeak").onchange=renderRodante;
+$("closingStatuses").oninput=renderRodante;
+$("cancelStatuses").oninput=renderRodante;
+$("exportDictionary").onclick=()=>downloadSheets("dicionario_tecnico_sap",[{name:"Dicionarios",rows:state.model.dictionaries}]);
+$("exportEnriched").onclick=()=>{
+ const role=$("enrichRole").value;downloadSheets("sap_"+role+"_enriquecido",[{name:"DadosEnriquecidos",rows:enrichRows(state.model,role)}]);
+};
+$("exportMaterials").onclick=()=>downloadSheets("materiais_observados_mb24",[{name:"Materiais",rows:exportMaterials(state.model)}]);
+$("exportRodante").onclick=()=>{
+ const r=state.report;
+ downloadSheets("relatorio_rodante_v2",[
+  {name:"ResumoVida",rows:r.summary},{name:"Intervalos",rows:r.intervals},
+  {name:"Eventos",rows:r.audit},
+  {name:"PrimeiraVida",rows:r.initialLifeEstimates},
+  {name:"CustosPorClasse",rows:r.costByClass},
+  {name:"CustosPorOrdem",rows:r.financialOrders},
+  {name:"MateriaisPorOS",rows:r.materialsByOrder},
+  {name:"TriagemCandidatas",rows:r.candidates.map(x=>({
+   Ordem:x.id,Ativo:x.identity.label,Componente:x.analysis.component,
+   Classe:x.analysis.operationClass,Lado:x.analysis.side,Descricao:x.description,
+   Status:x.sys,Evidencia:x.analysis.evidence,DataBase:x.analysis.dateBase,
+   FimAvaria:x.analysis.faultEnd,DataEntrada:x.analysis.entry,
+   FonteReferencia:x.analysis.source,DataReferencia:x.analysis.reference,
+   CustoReal:x.analysis.costReal,CustoPlanejado:x.analysis.costPlanned,
+   QuantidadeItensMB24:x.reserves.length
+  }))}
+ ]);
+};
+$("globalExportSession").onclick=()=>saveCompressedSessionJSON();
+$("globalImportSession").onclick=()=>$("globalSessionFile").click();
+$("globalSessionFile").onchange=()=>importSessionJSON("globalSessionFile");
+$("dashExportDecisions").onclick=()=>{
+ const file=exportReviewFile(state.dashboardReviews);
+ localDownload("revisao_ordens_rodante.json",JSON.stringify(file,null,2),"application/json");
+ log("Decisões manuais exportadas: "+Object.keys(file.reviews).length+" OS revisadas.");
+};
+$("dashImportDecisions").onclick=()=>$("dashReviewFile").click();
+$("dashReviewFile").onchange=async event=>{
+ const file=event.target.files[0];if(!file)return;
+ try{
+  const decisions=importReviewFile(JSON.parse(await file.text()));
+  state.dashboardReviews={...state.dashboardReviews,...decisions};
+  renderDashboard();
+  log("Importadas "+Object.keys(decisions).length+" decisões de OS, com recálculo dos KPIs.");
+ }catch(error){log("Erro nas decisões: "+error.message);}
+ event.target.value="";
+};
+$("dashPreview").addEventListener("change",event=>{
+ const el=event.target;
+ const type=el.matches("[data-review-select]")?"selected":
+  el.matches("[data-review-side]")?"side":
+  el.matches("[data-review-date]")?"date":
+  el.matches("[data-review-note]")?"note":"";
+ if(!type)return;
+ const machine=el.closest(".report-machine");
+ const row=el.closest("tr[data-order]");
+ if(!machine||!row)return;
+ const id=reviewOrderKey(machine.dataset.asset,row.dataset.order);
+ const review={...(state.dashboardReviews[id]||{})};
+ review[type]=type==="selected"?el.checked:el.value;
+ state.dashboardReviews[id]=review;
+ renderDashboard();
+});
+$("dashExportHtml").onclick=exportDashboardHTML;
+$("dashSearch").oninput=renderDashboardSelections;
+$("dashFamily").onchange=renderDashboardSelections;
+$("dashShowOther").onchange=renderDashboard;
+$("dashAllowWeak").onchange=renderDashboard;
+$("dashIncludeVisible").onclick=()=>setDashboardVisible(true);
+$("dashExcludeVisible").onclick=()=>setDashboardVisible(false);
+$("dashSelectionList").addEventListener("change",event=>{
+ const el=event.target;
+ if(!el.matches("[data-dash-equipment]"))return;
+ const id=el.getAttribute("data-dash-equipment");
+ if(el.checked)state.dashboardExcluded.delete(id);else state.dashboardExcluded.add(id);
+ renderDashboard();
+});
+$("exportBundle").onclick=makeEnrichedPackage;
+$("exportSession").onclick=saveSessionJSON;
+$("exportSessionGzip").onclick=saveCompressedSessionJSON;
+$("importBundle").onclick=importEnrichedPackage;
+$("importSession").onclick=()=>importSessionJSON("fileSession");
+$("exportLifecycle").onclick=saveLifeReport;
+$("exportLifeQuick").onclick=saveLifeReport;
+$("lifeAllowWeak").onchange=renderLifecycle;
+$("lifeAsOf").onchange=renderLifecycle;
+$("lifeAssetFilter").oninput=renderLifecycle;
+$("resetAll").onclick=()=>{
+ if(!confirm("Apagar as bases carregadas nesta aba? Exporte um backup JSON antes de limpar."))return;
+ state.bases=Object.fromEntries(ROLES.map(r=>[r,[]]));state.loaded=[];state.dashboardExcluded.clear();state.dashboardReviews={};
+ log("Sessão de dados limpa; backup não é gerado automaticamente.");rebuild();
+};
+rebuild();
+</script>
+</body></html>

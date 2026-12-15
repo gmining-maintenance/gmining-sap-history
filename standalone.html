@@ -1,0 +1,2165 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Análise de Histórico de Manutenção SAP</title>
+<style>
+:root{--bg:#f2f5f7;--ink:#182d37;--sub:#57707c;--blue:#005471;--gold:#c3942c;--line:#d4dfe3;--panel:#fff;--green:#0d775d;--red:#b45140;--radius:15px;--shadow:0 7px 26px #143f4e0e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Segoe UI",Arial,sans-serif}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(22px,2.5vw,31px);line-height:1.12}h2{font-size:22px}h3{font-size:15px}
+small,.muted{color:var(--sub)}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;padding:10px 14px;color:var(--ink);background:white;font-weight:650}
+button:hover{border-color:var(--blue)}button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button.secondary{background:#edf4f6}
+button:disabled{opacity:.42;cursor:not-allowed}input,select{border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0;background:#fff;color:var(--ink)}
+input[type=file]{max-width:100%}input[type=checkbox]{accent-color:var(--blue);width:17px;height:17px}
+header{background:linear-gradient(110deg,#073d51,#005471);color:white;border-bottom:5px solid var(--gold)}
+.container{max-width:1510px;margin:0 auto;padding:22px}
+.top{display:flex;gap:18px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.eyebrow{text-transform:uppercase;letter-spacing:.15em;color:#f0c875;font-size:11px;font-weight:800}
+header p{color:#d3e7ed;margin:8px 0 0}
+.privacy{font-size:12px;border:1px solid #7ba9b5;padding:8px 12px;border-radius:999px;background:#16516a;white-space:normal}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.tabs button{color:#d8eaf0;background:#11536b;border-color:#387389;border-radius:12px 12px 0 0}
+.tabs button.active{background:var(--bg);color:var(--blue);border-color:var(--bg)}
+main{padding-top:22px}.view{display:none}.view.active{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);margin-bottom:16px}
+.grid{display:grid;gap:14px}.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:17px}
+.stat{padding:15px;background:white;border:1px solid var(--line);border-radius:12px}.stat b{display:block;font-size:24px;color:var(--blue);line-height:1.1}.stat span{display:block;margin-top:5px;font-size:12px;color:var(--sub)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}.toolbar>input,.toolbar>select{flex:1;min-width:180px;max-width:360px}
+.notice{padding:12px 15px;border-left:4px solid var(--gold);background:#faf6ed;border-radius:8px;margin:12px 0;color:#5e4e2b}
+.warning{border-left-color:var(--red);background:#fff0ee;color:#7a3932}
+.good{border-left-color:var(--green);background:#eef8f3;color:#1c614f}
+table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}
+th,td{border-bottom:1px solid #e4e9ec;padding:10px 11px;text-align:left;vertical-align:top;max-width:390px;overflow:hidden;text-overflow:ellipsis}
+th{position:sticky;top:0;background:#eaf1f4;color:#254653;z-index:1}
+tr:hover td{background:#f7fbfc}.tablewrap{overflow:auto;max-height:480px;border:1px solid var(--line);border-radius:10px}
+code{font-family:Consolas,monospace;background:#eef4f5;padding:2px 4px;border-radius:4px}
+.tag{display:inline-block;background:#edf4f7;border-radius:99px;color:#315763;padding:2px 8px;font-weight:700;font-size:11px}
+.tag.ok{color:#0d775d;background:#e8f7ef}.tag.warn{color:#966716;background:#fcf1d6}.tag.bad{color:#ad3f30;background:#fcebe8}
+.bar{height:12px;background:#e6edef;border-radius:20px;overflow:hidden;min-width:80px}.bar>i{display:block;height:100%;background:var(--blue)}
+.split{display:flex;gap:20px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.headline{font-weight:800;color:var(--blue);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.result{min-height:72px}.help{line-height:1.65;color:var(--sub)}
+.fileline{display:grid;grid-template-columns:1.4fr 1fr auto;gap:10px;align-items:center}
+#log{font:12px/1.5 Consolas,monospace;max-height:140px;overflow:auto;white-space:pre-wrap;background:#f5f8f9;padding:12px;border-radius:8px}
+.pill{font-size:12px;border:1px solid var(--line);padding:4px 9px;border-radius:99px;color:var(--sub)}
+footer{font-size:12px;color:var(--sub);text-align:center;padding:26px 16px}
+@media(max-width:1000px){.summary{grid-template-columns:repeat(3,1fr)}.cols2,.cols3{grid-template-columns:1fr}.fileline{grid-template-columns:1fr}}
+@media(max-width:580px){.summary{grid-template-columns:repeat(2,1fr)}.container{padding:14px}.panel{padding:14px}.tabs{gap:3px}.tabs button{padding:10px 8px;font-size:12px}.stat b{font-size:20px}}
+.dash-selection-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;max-height:310px;overflow:auto;padding:3px}
+.dash-machine-choice{border:1px solid var(--line);border-radius:10px;padding:11px;background:#f9fbfc;display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.dash-machine-choice:hover{border-color:var(--blue)}
+.dash-machine-choice b{display:block;color:var(--blue)}
+.dash-machine-choice small{display:block;color:var(--sub)}
+.dash-machine-choice input{flex:none;margin-top:3px}
+@media print{#dashboard .panel:not(:last-child),header,footer{display:none!important}#dashboard .panel:last-child{border:0;box-shadow:none;padding:0}}
+.session-shortcut{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:9px 0 13px}
+.session-shortcut span{color:#d5e6ea;font-size:12px}
+.session-shortcut button{padding:7px 12px;border:1px solid #c8d8dc;border-radius:8px;background:#f4f8fa;color:#164659;font-weight:750;cursor:pointer}
+@media(max-width:620px){.session-shortcut{justify-content:flex-start}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+</head>
+<body>
+<header><div class="container">
+  <div class="top"><div><div class="eyebrow">Engenharia de manutenção · ferramenta local</div>
+    <h1>Histórico de Manutenção SAP</h1>
+    <p>Enriquecimento de cadastros, materiais reservados e análise de intervenções por objeto técnico.</p></div>
+    <span class="privacy">Arquivos processados no seu navegador · Sem servidor de upload</span></div>
+  <nav class="tabs" aria-label="Módulos">
+    <button class="active" data-tab="cadastros">01 · Cadastros técnicos</button>
+    <button data-tab="materiais">02 · Materiais & MB24</button>
+    <button data-tab="historico">03 · Ordens & rodante</button>
+    <button data-tab="ciclo">04 · Ciclo de vida</button>
+    <button data-tab="dashboard">05 · Dashboard</button>
+  </nav>
+  <div class="session-shortcut" role="group" aria-label="Sessão de todas as abas">
+   <span id="globalSessionInfo">Sessão em memória · Todas as abas</span>
+   <button id="globalExportSession" type="button">Exportar sessão completa (.json.gz)</button>
+   <button id="globalImportSession" type="button">Restaurar sessão completa</button>
+   <input id="globalSessionFile" type="file" accept=".json,.json.gz,.gz" style="display:none">
+  </div>
+</div></header>
+<main class="container">
+<section id="cadastros" class="view active">
+ <div class="panel">
+  <div class="split"><div><h2>01 · Enriquecimento dos dados mestres</h2>
+   <p class="help">Importe qualquer combinação de IW39, IW29, equipamentos e locais de instalação. O sistema detecta os cabeçalhos, concilia as chaves técnicas e cria dicionários reutilizáveis para exportação.</p></div>
+  </div>
+  <div class="fileline"><input id="filesCatalog" type="file" multiple accept=".xlsx,.xls,.csv,.tsv">
+    <select id="roleCatalog" aria-label="Tipo de base"><option value="auto">Detectar automaticamente pelo cabeçalho</option>
+     <option value="equipment">Equipamentos</option><option value="locations">Locais de instalação</option>
+     <option value="orders">IW39 / Ordens</option><option value="notes">IW29 / Notas</option></select>
+    <button class="primary" id="btnCatalog">Importar planilhas</button></div>
+ </div>
+ <div class="panel" id="sessionManager">
+  <div class="headline">Trabalho contínuo · sem repetir as cinco cargas</div>
+  <h2>Pacote enriquecido e sessão portátil</h2>
+  <p class="help">Depois da primeira importação, salve um pacote Excel com todas as bases e/ou um JSON de sessão. Ao voltar, basta importar <strong>um único arquivo</strong> para restaurar o contexto e calcular diretamente. Nada é enviado ao GitHub.</p>
+  <div class="toolbar">
+    <button id="exportBundle" class="primary">Exportar pacote Excel completo</button>
+    <button id="exportSession">Exportar sessão JSON</button>
+    <button id="exportSessionGzip">Exportar JSON compacto (.gz)</button>
+    <button id="exportLifeQuick">Exportar ciclo de vida</button>
+  </div>
+  <div class="grid cols2">
+    <div>
+     <h3>Reabrir pacote Excel (.xlsx)</h3>
+     <div class="fileline"><input type="file" id="fileBundle" accept=".xlsx,.xls">
+       <span class="pill">Equipamentos · Locais · IW39 · IW29 · MB24</span>
+       <button id="importBundle">Carregar pacote único</button></div>
+    </div>
+    <div>
+     <h3>Restaurar JSON de sessão</h3>
+     <div class="fileline"><input type="file" id="fileSession" accept=".json,.json.gz,.gz,application/json,application/gzip">
+       <span class="pill">Restabelece bases e filtros</span>
+       <button id="importSession">Restaurar sessão</button></div>
+    </div>
+  </div>
+  <div class="notice warning">Atenção: o JSON e o Excel enriquecido contêm dados reais e identificadores da empresa. Salve-os somente em local corporativo autorizado; não publique no GitHub ou Pages. Fechar a aba sem exportar não preserva a sessão.</div>
+ </div>
+ <div class="summary" id="datasetMetrics"></div>
+ <div class="panel">
+  <div class="split"><div><h3>Dicionário técnico consolidado</h3><p class="muted">Identificadores, denominações, status, prioridades, pessoas, atividades e outros domínios observados nas exportações.</p></div>
+   <button id="exportDictionary">Exportar dicionário</button></div>
+  <div class="toolbar"><input id="searchDictionary" placeholder="Buscar código, descrição, campo ou origem">
+   <select id="filterDictionary"><option value="">Todos os campos</option></select>
+   <select id="enrichRole"><option value="orders">Enriquecer ordens</option><option value="notes">Enriquecer notas</option><option value="equipment">Enriquecer equipamentos</option><option value="locations">Enriquecer locais</option></select>
+   <button id="exportEnriched">Exportar base enriquecida</button></div>
+  <p id="dictCount" class="muted"></p><div class="tablewrap"><table id="dictionaryTable"></table></div>
+ </div>
+ <div class="grid cols2"><div class="panel"><h3>Regras de conciliação</h3>
+   <p class="help">1. Preferir o identificador de equipamento existente na ordem. 2. Resolver a denominação a partir do mestre de equipamentos. 3. Se não houver equipamento, tentar vínculo inequívoco com a hierarquia do local. 4. Se não houver correspondência confiável, preservar o local funcional como objeto técnico independente.</p>
+   <div class="notice">Locais genéricos de oficina não identificam, por si só, uma máquina específica. A inferência por TAG é sinalizada como confiança média e deve ser validada.</div></div>
+ <div class="panel"><h3>Arquivos importados</h3><div id="loadedFiles" class="result muted">Nenhum arquivo carregado.</div><div class="toolbar"><button id="resetAll">Limpar toda a sessão</button></div><div id="log" aria-live="polite">Aguardando importação.</div></div></div>
+</section>
+<section id="materiais" class="view">
+ <div class="panel"><h2>02 · Materiais e reservas</h2>
+  <p class="help">A base MB24 permite mapear os materiais demandados, as reservas e as ordens relacionadas, sem exigir o cadastro completo de materiais. Isso identifica <strong>necessidade e vínculo</strong>, não confirma saída física ou aplicação.</p>
+  <div class="fileline"><input id="filesMaterials" type="file" multiple accept=".xlsx,.xls,.csv,.tsv">
+   <span class="pill">Detecção de MB24 pela presença de Reserva + Material</span>
+   <button class="primary" id="btnMaterials">Importar MB24</button></div>
+ </div>
+ <div class="summary" id="materialMetrics"></div>
+ <div class="panel"><div class="split"><div><h3>Catálogo observado na MB24</h3><p class="muted">Códigos, textos e associação com ordens, somente do arquivo fornecido.</p></div>
+   <button id="exportMaterials">Exportar materiais enriquecidos</button></div>
+  <div class="toolbar"><input id="searchMaterials" placeholder="Buscar código, material ou descrição"></div>
+  <div class="tablewrap"><table id="materialsTable"></table></div>
+  <div class="notice">Materiais sem código SAP também permanecem no catálogo; quantidades são somadas somente dentro da mesma unidade. A quantidade necessária e os registros da reserva não devem ser confundidos com movimentações confirmadas (MB51 / documentos de material). A análise de vida útil não considera uma simples reserva como prova de troca.</div>
+ </div>
+</section>
+<section id="historico" class="view">
+ <div class="panel"><h2>03 · Histórico de ordens e primeiro relatório especial</h2>
+   <p class="help">Consulte as ordens por equipamento ou local, agregue notas e reservas e identifique intervenções de material rodante. A classificação é auditável e preserva serviços que apenas mencionam esteira, inspeções e trocas planejadas.</p>
+   <div class="fileline"><input id="filesHistory" type="file" multiple accept=".xlsx,.xls,.csv,.tsv">
+    <span class="pill">IW39 / IW29 aceitas individualmente</span>
+    <button class="primary" id="btnHistory">Importar histórico</button></div>
+ </div>
+ <div class="summary" id="historyMetrics"></div>
+ <div class="panel">
+  <div class="split"><div><div class="headline">Relatório especial 01</div>
+    <h2>Intervalo entre trocas de material rodante</h2></div>
+   <button id="exportRodante">Exportar relatório e evidências</button></div>
+  <div class="toolbar">
+   <select id="componentFilter" aria-label="Componente">
+    <option value="esteira completa">Esteira completa / corrente de esteira</option>
+    <option value="roletes">Roletes</option><option value="roda guia">Roda guia</option>
+    <option value="roda motriz / segmento">Roda motriz / segmento</option>
+    <option value="sapatas / fixações">Sapatas / fixações</option>
+    <option value="tensionamento">Tensionamento</option>
+    <option value="pinos e buchas">Pinos / buchas</option><option value="proteções">Proteções</option>
+    <option value="material rodante geral">Rodante geral</option><option value="todos">Todos os componentes</option>
+   </select>
+   <input id="assetFilter" placeholder="Filtrar máquina, TAG ou denominação">
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="allowProxy" checked> Usar datas de referência (Data-base → Fim da avaria → Entrada)</label>
+   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="allowWeak"> Incluir eventos com evidência insuficiente</label>
+  </div><div class="toolbar">
+   <label for="closingStatuses">Status indicativos de conclusão:</label><input id="closingStatuses" value="ENTE ENCE" aria-label="Status conclusivos separados por espaço">
+   <label for="cancelStatuses">Status de cancelamento:</label><input id="cancelStatuses" value="NEXE CANC" aria-label="Status de cancelamento separados por espaço">
+  </div>
+  <div id="rodanteWarning" class="notice"></div>
+  <div class="summary" id="rodanteMetrics"></div>
+  <h3>Custos e composição das intervenções</h3>
+  <p class="help">Análise dos custos planejados e reais da ordem e dos materiais reservados. Custo da ordem não significa, necessariamente, custo exclusivo do rodante; ausência na MB24 não prova ausência de consumo.</p>
+  <div class="tablewrap"><table id="costClassTable"></table></div>
+  <h3 style="margin-top:18px">Ordens — comparação financeira e evidências de execução</h3>
+  <div class="tablewrap"><table id="costOrderTable"></table></div>
+  <h3 style="margin-top:18px">Materiais associados às ordens — MB24</h3>
+  <div class="tablewrap"><table id="materialsOrderTable"></table></div>
+  <p class="muted" id="materialOrderCount"></p>
+  <h3 style="margin-top:18px">Primeira troca observada — aquisição / entrada em serviço</h3>
+  <p class="help">A data de entrada em serviço, quando fornecida no cadastro, prevalece sobre a Data de aquisição. A aquisição oferece somente o tempo transcorrido desde a compra, não prova a vida de uma esteira original. É possível acrescentar a coluna “Data de entrada em serviço” na planilha de equipamentos antes do upload.</p>
+  <div class="tablewrap"><table id="firstLifeTable"></table></div>
+  <h3 style="margin-top:18px">Comparação entre objetos técnicos</h3>
+  <div id="lifeChart" style="margin:10px 0 18px"></div>
+  <h3>Vida entre eventos por objeto, componente e lado</h3>
+  <div class="tablewrap"><table id="intervalTable"></table></div>
+  <p id="intervalCount" class="muted"></p>
+  <h3 style="margin-top:18px">Eventos considerados e rastreabilidade</h3>
+  <div class="tablewrap"><table id="eventsTable"></table></div>
+  <h3 style="margin-top:18px">Ordens candidatas à classificação</h3>
+  <div class="tablewrap"><table id="candidatesTable"></table></div>
+ </div>
+ <div class="panel"><h3>Consulta geral de ordens enriquecidas</h3>
+  <div class="toolbar"><input id="searchOrders" placeholder="Buscar ordem, descrição, equipamento, local ou material"></div>
+  <div class="tablewrap"><table id="ordersTable"></table></div>
+  <p class="muted">A tabela apresenta as primeiras 120 linhas correspondentes para manter a interface responsiva. Exportações completas são geradas diretamente na sessão local.</p>
+ </div>
+ <div class="grid cols2"><div class="panel"><h3>Definição correta de indicadores</h3>
+  <p class="help"><strong>Intervalo calendário entre trocas:</strong> diferença de dias entre duas substituições comparáveis do mesmo item, lado e ativo. <strong>Vida operacional em horas:</strong> diferença entre horímetros registrados nas intervenções, não estimável apenas com IW39/MB24 sem histórico de medidores.</p></div>
+  <div class="panel"><h3>Limitações explícitas</h3><p class="help">Data-base, abertura da ordem, fechamento e reserva são marcos diferentes. Ordens sem registro de execução permanecem como candidatas; componentes individuais não podem ser misturados com conjuntos completos; alterações de equipamento dentro de local funcional exigem histórico de instalação para conciliação definitiva.</p></div></div>
+</section>
+
+<section id="ciclo" class="view">
+ <div class="panel">
+  <div class="split"><div><div class="headline">Relatório especial 02</div>
+   <h2>Ciclo de vida das esteiras — cada máquina, lado e ordem SAP</h2>
+   <p class="help">Conciliação simultânea dos equipamentos, locais de instalação, ordens, notas e reservas. A coluna <strong>Ordem da troca</strong> preserva o número exato da OS; materiais e datas utilizadas ficam nas trilhas de auditoria.</p></div>
+   <button id="exportLifecycle" class="primary">Exportar relatório completo</button></div>
+  <div class="toolbar">
+   <input id="lifeAssetFilter" placeholder="Filtrar TAG, modelo ou equipamento">
+   <label>Data de corte <input type="date" id="lifeAsOf"></label>
+   <label style="display:flex;gap:7px;align-items:center"><input type="checkbox" id="lifeAllowWeak"> Incluir trocas de evidência fraca</label>
+  </div>
+  <div class="summary" id="lifeMetrics"></div>
+  <div id="lifeInfo" class="notice"></div>
+ </div>
+ <div class="panel">
+   <h3>Visão por equipamento — inclusive máquinas com uma ou nenhuma troca identificada</h3>
+   <p class="muted">A quantidade de ordens distintas não é duplicada quando os dois lados foram substituídos na mesma OS.</p>
+   <div class="tablewrap"><table id="lifeEquipmentTable"></table></div>
+ </div>
+ <div class="panel">
+  <h3>Eventos prováveis de substituição integral — OS principal e OS de apoio</h3>
+  <p class="help">Relação rigorosa: escopo da intervenção, assinatura do conjunto de materiais e custos reais. A data poderá vir do Fim da avaria ou de uma OS de substituição relacionada, sempre com a fonte identificada. Uma OS sem lado definido continua na lista por equipamento, sem gerar artificialmente dois ciclos físicos.</p>
+  <div class="tablewrap"><table id="lifeInferredEventsTable"></table></div>
+ </div>
+ <div class="panel">
+   <h3>Ciclo individual e ordem exata da substituição</h3>
+   <p class="muted">O primeiro ciclo utiliza entrada em serviço quando disponível; caso contrário, a aquisição é identificada como aproximação. Para ciclos posteriores, usa-se a OS da substituição anterior como marco. Todas as datas são referências e não comprovam execução.</p>
+   <div class="tablewrap"><table id="lifeCyclesTable"></table></div>
+ </div>
+ <div class="panel">
+   <h3>Ordens auditadas e justificativas — não perder falsos positivos ou pendências</h3>
+   <div class="tablewrap"><table id="lifeAuditTable"></table></div>
+ </div>
+ <div class="panel">
+   <h3>Materiais reservados vinculados às ordens</h3>
+   <div class="tablewrap"><table id="lifeMaterialsTable"></table></div>
+   <h3 style="margin-top:18px">Ciclos ainda em aberto (censurados)</h3>
+   <div class="tablewrap"><table id="lifeOpenTable"></table></div>
+ </div>
+</section>
+
+<section id="dashboard" class="view">
+ <div class="panel">
+  <div class="split"><div><div class="headline">Gerador de relatório · Offline · Dados em memória</div>
+    <h2>Dashboard de ciclo de vida do material rodante</h2>
+    <p class="help">Escolha as máquinas que entram no relatório. Cada equipamento apresenta TAG, tipo, modelo, início de operação aproximado, ciclo em dias, quantidade de ordens de troca e histórico de custos. Clique em <strong>Ver materiais</strong> na linha da OS para consultar as reservas.</p></div>
+    <button id="dashExportHtml" class="primary">Exportar dashboard HTML</button></div>
+  <div class="notice warning">O dashboard exportado incorpora os dados das máquinas selecionadas. É um arquivo privado: mantenha-o em pasta corporativa autorizada. Não o publique no GitHub, Pages ou repositórios de código.</div>
+  <div class="toolbar">
+    <label><input type="checkbox" id="dashAllowWeak"> Incluir candidatas de evidência fraca</label>
+    <label><input type="checkbox" id="dashShowOther" checked> Mostrar outras intervenções na tabela</label>
+  </div>
+  <div class="toolbar">
+    <button id="dashExportDecisions" type="button">Exportar decisões das OS (.json)</button>
+    <button id="dashImportDecisions" type="button">Importar decisões</button>
+    <input id="dashReviewFile" type="file" accept=".json" style="display:none">
+    <span class="muted">As decisões entram no backup da sessão e nos KPIs revisados.</span>
+  </div>
+  <div class="summary" id="dashStats"></div>
+ </div>
+ <div class="panel">
+  <div class="split"><div><h3>Selecionar equipamentos para o relatório</h3>
+    <p class="muted" id="dashSelectionCount"></p></div>
+    <div class="toolbar"><button id="dashIncludeVisible" type="button">Incluir visíveis</button><button id="dashExcludeVisible" type="button">Excluir visíveis</button></div></div>
+  <div class="toolbar"><input id="dashSearch" placeholder="Filtrar por TAG, modelo ou descrição">
+    <select id="dashFamily"><option value="">Todas as famílias</option></select></div>
+  <div id="dashSelectionList" class="dash-selection-list" role="group" aria-label="Equipamentos incluídos no dashboard"></div>
+ </div>
+ <div class="panel" style="padding:14px">
+  <div class="split"><div><h3>Prévia do relatório por equipamento</h3>
+    <p class="muted">A seleção acima controla os equipamentos exibidos e exportados. Valores de custo representam a ordem completa; as datas-base são planejadas.</p></div>
+    <span id="dashPreviewCount" class="pill"></span></div>
+  <div id="dashPreview"></div>
+ </div>
+</section>
+</main>
+<footer>Projeto aberto, sem dados de empresa embarcados · Processamento em memória, sem cookies, analytics ou armazenamento persistente · Uso técnico sujeito à validação do histórico SAP.</footer>
+<script>
+/* Motor genérico de análise SAP PM.
+ * Não contém cadastros, valores de operação, nomes ou identificadores reais.
+ * Todas as funções são puras: as exportações ficam em memória no navegador.
+ */
+const VERSION = "0.1.0";
+const ROLES = ["equipment", "locations", "orders", "notes", "reservations"];
+
+function text(value) {
+  if (value === null || value === undefined) return "";
+  return String(value).trim();
+}
+function key(value) {
+  return text(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()
+    .replace(/[^A-Z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+const fields = {
+  id: ["Ordem", "Nº ordem", "Numero da ordem", "Nº de ordem"],
+  note: ["Nota", "Notificação", "Notificacao"],
+  equipment: ["Equipamento", "Equipamento SAP", "Número equipamento"],
+  fl: ["Local de instalação", "Local instalacao", "Local funcional", "Local de instalacao"],
+  object: ["Denominação do objeto técnico", "Descrição do objeto técnico", "Denominação", "Descricao do objeto tecnico"],
+  flLabel: ["Denominação do loc.instalação", "Denominação do local", "Denominacao do loc instalacao"],
+  description: ["Texto breve", "Descrição", "Descricao", "Texto breve da ordem"],
+  sys: ["Status do sistema", "Status SAP"],
+  usr: ["Status usuário", "Status do usuário", "Status usuario"],
+  priority: ["Prioridade"],
+  priorityText: ["Texto prioridade"],
+  activity: ["Tipo atividad.manut.", "Tipo da atividade de manutenção", "Tipo de atividade de manutenção"],
+  createdBy: ["Criado por"],
+  notifier: ["Notificador", "Técnico", "Tecnico"],
+  orderType: ["Tipo de ordem"], noteType: ["Tipo de nota"],
+  plannedDate: ["Data-base do início", "Data base do inicio", "Início programado"],
+  plannedEnd: ["Data-base do fim", "Data base do fim"],
+  entryDate: ["Data de entrada", "Data entrada"],
+  breakdownEnd: ["Fim da avaria", "Fim avaria"],
+  breakdownStart: ["Início da avaria", "Inicio da avaria"],
+  costReal: ["Custos tot.reais", "Custos totais reais"],
+  costPlanned: ["Custos totais plan.", "Custos totais planejados"],
+  unit: ["Unid.medida básica","Unidade medida básica","Unidade de medida","UM"],
+  actualStart: ["Dta.início real", "Data de início real", "Inicio real da ordem"],
+  actualEnd: ["Data fim real da ordem", "Data fim real", "Fim real"],
+  closedDate: ["Data de conclusão", "Data de conclusao"],
+  createdDate: ["Data de entrada", "Criado em", "Data da nota"],
+  model: ["Denominação do tipo", "Modelo"],
+  acquisitionDate: ["Data de aquisição", "Data aquisição", "Dt. aquisição"],
+  serviceStart: ["Data entrada em serviço","Data de entrada em serviço","Data de comissionamento","Início em serviço","Início de operação","Data de início de operação"],
+  manufacturer: ["Fabricante do imobilizado", "Fabricante"],
+  inventory: ["Nº inventário", "TAG conciliado", "TAG descrição"],
+  sortKey: ["Campo de ordenação", "TAG / Campo ordenação", "TAG conciliado"],
+  reservation: ["Nº reserva", "Número reserva"],
+  material: ["Material"],
+  materialText: ["Texto breve material", "Descrição material"],
+  qty: ["Qtd.necessária", "Quantidade necessária"],
+  qtyPosted: ["Qtd.  UM registro", "Qtd UM registro"],
+  qtyDiff: ["Quantidade diferença"],
+  finalFlag: ["Com registro final"],
+  deletedFlag: ["Item foi eliminado"],
+  needDate: ["Data da necessidade"],
+  workCenter: ["CenTrabalho princ.", "Centro de trabalho"],
+  planner: ["Grupo planej."], costCenter: ["Centro custo"],
+  damage: ["Texto descritivo", "Conjunto"],
+  code: ["Grupo de códigos", "Code codificação"],
+  typeObject: ["Tipo de objeto"], category: ["Ctg.loc.instalação", "Ctg.equipamento"]
+};
+const aliases = Object.fromEntries(Object.entries(fields).map(([k,v]) => [k, v.map(key)]));
+function lookup(row) {
+  const out = {};
+  for (const [k, v] of Object.entries(row || {})) out[key(k)] = text(v);
+  return out;
+}
+function pick(row, field) {
+  for (const a of aliases[field] || []) if (Object.prototype.hasOwnProperty.call(row,a) && row[a] !== "") return row[a];
+  return "";
+}
+function detectRole(headers) {
+  const h = new Set(headers.map(key));
+  const has = (s) => h.has(key(s));
+  if (has("Nº reserva") && has("Material")) return "reservations";
+  if (has("Tipo de ordem") && has("Ordem")) return "orders";
+  if (has("Tipo de nota") && has("Nota")) return "notes";
+  if ((has("Equipamento") || has("Equipamento SAP")) && (has("Denominação do objeto técnico") || has("Descrição do objeto técnico")) && (has("Fabricante do imobilizado") || has("Nº inventário") || has("Status SAP"))) return "equipment";
+  if (has("Local de instalação") && (has("Tipo de objeto") || has("Ctg.loc.instalação") || has("Categoria do local"))) return "locations";
+  if (has("Ordem") && has("Texto breve")) return "orders";
+  if (has("Nota") && has("Notificador")) return "notes";
+  if ((has("Equipamento") || has("Equipamento SAP")) && (has("Denominação do objeto técnico") || has("Descrição do objeto técnico"))) return "equipment";
+  if (has("Local de instalação") && (has("Denominação do loc.instalação") || has("Denominação do local"))) return "locations";
+  return null;
+}
+function normalizeRows(role, rows) {
+  if (!ROLES.includes(role)) throw new Error("Tipo de fonte desconhecido: " + role);
+  return rows.map((source, i) => {
+    const m = lookup(source);
+    const common = {
+      sourceIndex: i + 2, role, raw: source,
+      equipment: pick(m,"equipment"), fl: pick(m,"fl"),sortKey:pick(m,"sortKey"),
+      object: pick(m,"object"), flLabel: pick(m,"flLabel"),
+      sys: pick(m,"sys"), usr: pick(m,"usr"),
+      createdBy: pick(m,"createdBy"), activity: pick(m,"activity"),
+      priority: pick(m,"priority"), priorityText: pick(m,"priorityText"),
+      workCenter: pick(m,"workCenter"), planner: pick(m,"planner"),
+      costCenter: pick(m,"costCenter"), createdDate: pick(m,"createdDate")
+    };
+    if (role === "orders") return {...common,
+      id: pick(m,"id"), note: pick(m,"note"), description: pick(m,"description"),
+      type: pick(m,"orderType"), plannedDate: pick(m,"plannedDate"),
+      plannedEnd: pick(m,"plannedEnd"), entryDate:pick(m,"entryDate"),
+      costReal:pick(m,"costReal"),costPlanned:pick(m,"costPlanned"),
+      actualStart: pick(m,"actualStart"), actualEnd: pick(m,"actualEnd"),
+      closedDate: pick(m,"closedDate"), materialText: pick(m,"materialText") };
+    if (role === "notes") return {...common,
+      id: pick(m,"note"), order: pick(m,"id"), description: pick(m,"description"),
+      type: pick(m,"noteType"), notifier: pick(m,"notifier"),
+      damage: pick(m,"damage"), code: pick(m,"code"),
+      breakdownStart: pick(m,"breakdownStart"),breakdownEnd:pick(m,"breakdownEnd") };
+    if (role === "equipment") return {...common,
+      id: pick(m,"equipment"), model: pick(m,"model"),
+      manufacturer: pick(m,"manufacturer"), inventory: pick(m,"inventory"),
+      acquisitionDate:pick(m,"acquisitionDate"),serviceStart:pick(m,"serviceStart"),
+      category: pick(m,"category") };
+    if (role === "locations") return {...common,
+      id: pick(m,"fl"), type: pick(m,"typeObject"), category: pick(m,"category"),sortKey:pick(m,"sortKey") };
+    return {...common, id: pick(m,"reservation"), order: pick(m,"id"),
+      material: pick(m,"material"), description: pick(m,"materialText"), unit:pick(m,"unit"),
+      qty: pick(m,"qty"), qtyPosted: pick(m,"qtyPosted"), qtyDiff: pick(m,"qtyDiff"),
+      finalFlag: pick(m,"finalFlag"), deletedFlag: pick(m,"deletedFlag"),
+      needDate: pick(m,"needDate")};
+  });
+}
+function asDate(value) {
+  if(value instanceof Date && !isNaN(value.getTime()))
+    return new Date(Date.UTC(value.getFullYear(),value.getMonth(),value.getDate()));
+  const s=text(value);if(!s||s==="0")return null;
+  if(/^\d{5}(?:\.\d+)?$/.test(s)){
+    const n=Number(s);if(n<20000||n>100000)return null;
+    return new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);
+  }
+  let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if(m)return checkedDate(+m[1],+m[2],+m[3]);
+  m=s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})$/);
+  if(m)return checkedDate(+m[3]<100?2000+Number(m[3]):+m[3],+m[2],+m[1]);
+  return null;
+}
+function checkedDate(y,m,d) {
+  const v=new Date(Date.UTC(y,m-1,d));
+  return v.getUTCFullYear()===y&&v.getUTCMonth()===m-1&&v.getUTCDate()===d?v:null;
+}
+function isoDate(v) {const d=asDate(v);return d?d.toISOString().slice(0,10):"";}
+function parseNumber(v) {
+  if(typeof v==="number")return Number.isFinite(v)?v:0;
+  const s=text(v).replace(/\s/g,"");if(!s)return 0;
+  if(s.includes(",")&&s.includes("."))return Number(s.lastIndexOf(",")>s.lastIndexOf(".")?s.replace(/\./g,"").replace(",","."):s.replace(/,/g,""))||0;
+  if(s.includes(","))return Number(s.replace(",","."))||0;
+  return Number(s)||0;
+}
+function chronology(order) {
+  const dateBase=isoDate(order.plannedDate);
+  const faultEnd=isoDate(order.breakdownEnd)||
+    (order.notes||[]).map(n=>isoDate(n.breakdownEnd)).find(Boolean)||"";
+  const entry=isoDate(order.entryDate)||isoDate(order.createdDate)||isoDate(order.noteDate)||"";
+  const actual=isoDate(order.actualEnd)||isoDate(order.actualStart)||"";
+  const reference=dateBase||faultEnd||entry||"";
+  const source=dateBase?"Data-base do início":faultEnd?"Fim da avaria":entry?"Data de Entrada":"sem data";
+  return {dateBase,faultEnd,entry,actual,reference,source,hasTimeline:Boolean(reference)};
+}
+function machineTag(desc) {
+  const name=text(desc);
+  // A TAG 021-004 tem prioridade sobre o modelo "395" imediatamente anterior.
+  const exact=[...name.matchAll(/\b\d{3}-\d{3}\b/g)].at(-1);
+  if(exact)return exact[0];
+  const spaced=[...name.matchAll(/\b\d{3}\s+\d{3}\b/g)].at(-1);
+  return spaced?spaced[0].replace(/\s+/g,"-"):"";
+}
+function createModel(bases) {
+  const norm = {};
+  for (const role of ROLES) norm[role] = normalizeRows(role,bases[role] || []);
+  const byEquip = new Map(), byFL = new Map(), byTag = new Map(), materials = new Map();
+  const counts = {};
+  for (const role of ROLES) counts[role] = norm[role].length;
+  for (const e of norm.equipment) {
+    if (e.id) byEquip.set(e.id,e);
+    const tag = machineTag(e.object) || machineTag(e.inventory);
+    if (tag) {
+      if (!byTag.has(tag)) byTag.set(tag,[]);
+      byTag.get(tag).push(e);
+    }
+  }
+  for (const fl of norm.locations) if (fl.id) byFL.set(fl.id,fl);
+  for (const item of norm.reservations) {
+    // Material sem código SAP também representa demanda; respeitar unidade de medida.
+    const materialKey=item.material?"COD:"+item.material+"|"+item.unit:
+      "SEM_COD:"+key(item.description||"SEM DESCRICAO")+"|"+item.unit;
+    if(!materials.has(materialKey))materials.set(materialKey,{
+      material:item.material,description:item.description,unit:item.unit,
+      uncoded:!item.material,rows:0,orders:new Set(),qty:0
+    });
+    const mat=materials.get(materialKey);
+    mat.rows++;if(item.order)mat.orders.add(item.order);
+    mat.qty+=parseNumber(item.qty);
+    if(!mat.description && item.description)mat.description=item.description;
+  }
+  const noteByOrder = new Map(), notesById=new Map(), reservesByOrder = new Map();
+  for(const n of norm.notes)if(n.id)notesById.set(n.id,n);
+  for (const n of norm.notes) if (n.order) {
+    if(!noteByOrder.has(n.order)) noteByOrder.set(n.order,[]);
+    noteByOrder.get(n.order).push(n);
+  }
+  for (const r of norm.reservations) if (r.order) {
+    if(!reservesByOrder.has(r.order)) reservesByOrder.set(r.order,[]);
+    reservesByOrder.get(r.order).push(r);
+  }
+  const byOrder = new Map();
+  for (const o of norm.orders) {
+    if (!o.id) continue;
+    if (!byOrder.has(o.id)) byOrder.set(o.id,{...o,duplicateRows:1});
+    else {
+      const current=byOrder.get(o.id); current.duplicateRows++;
+      for (const name of ["equipment","fl","object","flLabel","sys","usr","description","actualStart","actualEnd","closedDate","plannedDate","plannedEnd","entryDate","costReal","costPlanned"])
+        if (!current[name] && o[name]) current[name]=o[name];
+    }
+  }
+  const orders=[];
+  for (const o of byOrder.values()) {
+    const linkedNotes=noteByOrder.get(o.id)||[];
+    // Algumas exportações IW29 não trazem Ordem preenchida.
+    // Conciliar pelo número da Nota informada na IW39, sem duplicar.
+    if(o.note){
+      const byId=notesById.get(o.note);
+      if(byId&&!linkedNotes.some(n=>n.id===byId.id))linkedNotes.push(byId);
+    }
+    const linkedMaterials=reservesByOrder.get(o.id)||[];
+    const n=linkedNotes[0]||null;
+    const eq=o.equipment||(n?.equipment||"");
+    const fl=o.fl||(n?.fl||"");
+    const identity=resolveAsset(eq,fl,o.description||(n?.description||o.object||(n?.object||"")),byEquip,byFL,byTag,o.sortKey||(n?.sortKey||""));
+    orders.push({...o, equipment:eq, fl, identity, notes:linkedNotes, reserves:linkedMaterials,
+      description:o.description||(n?.description||""), notifier:n?.notifier||"",
+      materialCount:linkedMaterials.length,
+      materialCodes:[...new Set(linkedMaterials.map(r=>r.material).filter(Boolean))],
+      noteDescription:n?.description||"",
+      breakdownEnd:n?.breakdownEnd||"",breakdownStart:n?.breakdownStart||"",
+      noteDate:n?.createdDate||""});
+  }
+  const stats=buildDictionaries(norm,byEquip,byFL);
+  return {norm, counts, byEquip, byFL, byTag, materials, orders, dictionaries:stats,
+    orphans:{notes:norm.notes.filter(n=>!n.order).length,
+      reservations:norm.reservations.filter(r=>r.order&&!byOrder.has(r.order)).length}};
+}
+function resolveAsset(equipment,fl,desc,byEquip,byFL,byTag,directSortKey="") {
+  const eq=text(equipment), loc=text(fl);
+  if (eq) {
+    const e=byEquip.get(eq);
+    return {id:"EQ:"+eq,level:"equipment",label:e?.object||desc||eq,
+      tag:machineTag(e?.object||desc),method:e?"cadastro de equipamento":"identificador da ordem",confidence:"alta"};
+  }
+  const tagFromSource=machineTag(directSortKey);
+  if(tagFromSource){
+    const matches=byTag.get(tagFromSource)||[];
+    if(matches.length===1)return {
+      id:"EQ:"+matches[0].id,level:"equipment",label:matches[0].object,
+      tag:tagFromSource,method:"Campo de ordenação presente na ordem / nota",
+      confidence:"média"
+    };
+    // Tags inexistentes ou ambíguas não são atribuídas forçadamente.
+  }
+  const tagFromDescription=machineTag(desc);
+  if(tagFromDescription){
+    const matches=byTag.get(tagFromDescription)||[];
+    if(matches.length===1)return {
+      id:"EQ:"+matches[0].id,level:"equipment",label:matches[0].object,
+      tag:tagFromDescription,method:"TAG citada no texto da OS (validar)",
+      confidence:"baixa"
+    };
+  }
+  // Sem codificar a hierarquia de nenhuma empresa. O usuário fornece o
+  // vínculo pelo campo de ordenação dos locais técnicos e pelo mestre de equipamentos.
+  if (loc) {
+    let current=loc,tag="",matchedLocation="";
+    while(current) {
+      const record=byFL.get(current);
+      if(record) {
+        const t=machineTag(record.sortKey);
+        if(t){tag=t;matchedLocation=current;break;}
+      }
+      const dash=current.lastIndexOf("-");
+      if(dash<0)break;
+      current=current.slice(0,dash);
+    }
+    const matches=tag?(byTag.get(tag)||[]):[];
+    if(matches.length===1) {
+      return {id:"EQ:"+matches[0].id,level:"equipment",label:matches[0].object,
+        tag,method:"campo de ordenação do local técnico + TAG do equipamento",confidence:"média"};
+    }
+    // Quando existe TAG do local sem equipamento único, não inventar correspondência.
+    if(tag) {
+      return {id:"FLTAG:"+tag,level:"functional_location",
+        label:byFL.get(matchedLocation)?.flLabel||"Local técnico "+tag,tag,
+        method:matches.length?"TAG ambígua no mestre de equipamentos":"TAG sem equipamento correspondente",
+        confidence:"baixa"};
+    }
+    return {id:"FL:"+loc,level:"functional_location",
+      label:byFL.get(loc)?.flLabel||loc,tag:"",
+      method:"local de instalação (sem conciliação)",confidence:"baixa"};
+  }
+  return {id:"UNRESOLVED",level:"unresolved",label:"Objeto técnico não identificado",
+    tag:"",method:"ausente",confidence:"baixa"};
+}
+const dictionaryFields=[
+  ["Equipamento","equipment","object"],["Local de instalação","fl","flLabel"],
+  ["Status do sistema","sys"],["Status do usuário","usr"],
+  ["Tipo de atividade de manutenção","activity"],["Prioridade","priority","priorityText"],
+  ["Criado por","createdBy"],["Técnico / Notificador","notifier"],
+  ["Tipo de ordem / nota","type"],["Centro de trabalho","workCenter"],
+  ["Grupo planejador","planner"],["Centro de custo","costCenter"],
+  ["Modelo","model"],["Fabricante","manufacturer"],["Categoria","category"],
+  ["Data de aquisição","acquisitionDate"],["Entrada em serviço","serviceStart"],["Campo de ordenação","sortKey"],
+  ["Código de catálogo","code"],["Material","material","description"],
+  ["Unidade de medida","unit"]
+];
+function buildDictionaries(norm,byEquip,byFL) {
+  const index=new Map();
+  for(const [role,rows] of Object.entries(norm)) for(const row of rows) {
+    for(const [dimension,col,label] of dictionaryFields) {
+      let value=text(row[col]); if(!value)continue;
+      let title=text(row[label]);
+      if(col==="equipment"&&!title)title=byEquip.get(value)?.object||"";
+      if(col==="fl"&&!title)title=byFL.get(value)?.flLabel||"";
+      const id=dimension+"|"+value;
+      if (!index.has(id))index.set(id,{dimension,code:value,description:title,count:0,sources:new Set()});
+      const entry=index.get(id);entry.count++;entry.sources.add(role);
+      if(!entry.description && title) entry.description=title;
+    }
+  }
+  return [...index.values()].map(x=>({...x,sources:[...x.sources].join(", ")}));
+}
+const patterns={
+  "roletes":/\bROLET(?:E|ES)\b|\bROLLERS?\b/,
+  "roda guia":/RODAS?\s+GUIAS?|\bIDLER\b/,
+  "roda motriz / segmento":/RODA\s+MOTRIZ|\bSPROCKET\b|SEGMENTO[S]?\s+(?:DA\s+)?RODA/,
+  "sapatas / fixações":/\bSAPATAS?\b|\bPARAFUSOS?\s+(?:DE\s+)?SAPATA|\bPORCAS?\s+(?:DE\s+)?SAPATA/,
+  "tensionamento":/\bTENSOR\b|\bESTICADOR\b|\bTENSION\w*\b|\bTENCION\w*\b|\bESTIC\w*\b/,
+  "módulos":/\bMODULOS?\b/,
+  "pinos e buchas":/\bPINOS?\b|\bBUCHAS?\b|\bELOS?\b/,
+  "proteções":/\bPROTETOR(?:ES)?\b|\bPROTECOES?\b/,
+  "esteira completa":/\bESTEIRAS?\b|\bESTIRAS?\b|TRACK\s+(?:CHAIN|GROUP|ASSEMBLY)|CORRENTE\s+(?:DE|DA)\s+ESTEIRA/,
+  "material rodante geral":/MATERIAL\s+RODANTE|\bRODANTE\b|\bUNDERCARRIAGE\b/
+};
+const activityPattern=/\b(TROC\w*|SUBST\w*|REPLAC\w*|RENOV\w*)\b/;
+const installationPattern=/\b(MONTAGEM|INSTAL\w*|REINSTAL\w*)\b/;
+const preventivePattern=/\b(INSPEC\w*|VERIFIC\w*|LUBRIF\w*|AVALI\w*|MEDI\w*|TENSION\w*|AJUST\w*|DIAGNOSTIC\w*)\b/;
+
+/**
+ * Firma material: procura o conjunto e não palavras isoladas.
+ * Exige componente central da esteira + famílias complementares,
+ * sem inferir aplicação física a partir da MB24.
+ */
+function rodanteMaterialSignature(reservations=[]) {
+ const parts={chain:[],shoes:[],fasteners:[],idler:[],sprocket:[],rollers:[],service:[],other:[]};
+ // Eliminação da posição de reserva NÃO anula a quantidade registrada.
+ // É comum uma posição encerrada/eliminada ter registro quantitativo positivo.
+ const materialRows=(reservations||[]).filter(r=>
+   !["X","SIM","TRUE","1"].includes(key(r.deletedFlag))||parseNumber(r.qtyPosted)>0);
+ for(const row of materialRows){
+  const name=key(row.description||row.materialText);
+  const qty=parseNumber(row.qty);
+  const posted=parseNumber(row.qtyPosted);
+  let category="other";
+  if(/\b(TRANSPORTE|SERVICO|FRETE|MAO\s+DE\s+OBRA)\b/.test(name))category="service";
+  else if(/\b(CONJUNTO\s+(?:DE\s+)?ELOS|GRUPO\s+(?:DE\s+)?ESTEIRA|CORRENTE\s+(?:DE\s+ELOS|EH[0-9]|DA\s+ESTEIRA)|TRACK\s+(?:CHAIN|GROUP|ASSEMBLY)|LAGARTA\b|ESTEIRAS?\s+(?:COMPLET|[0-9]|CAT))/.test(name)&&
+     !/\b(PARAFUSO|PORCA|SAPATA|TENSOR|VALVULA|ROLE(TES?|RS?)|GUIA|MOTRIZ)\b/.test(name))category="chain";
+  else if(/\bSAPATAS?\b/.test(name))category="shoes";
+  else if(/\b(PARAFUSOS?|PORCAS?|ARRUELAS?|FIXADORES?)\b/.test(name))category="fasteners";
+  else if(/\b(RODA\s+GUIA|IDLER)\b/.test(name))category="idler";
+  else if(/\b(RODA\s+MOTRIZ|SPROCKET|SEGMENTO\s+(?:DA\s+)?RODA)\b/.test(name))category="sprocket";
+  else if(/\b(ROLETES?|ROLLERS?)\b/.test(name))category="rollers";
+  parts[category].push({material:row.material,description:row.description,qty,posted,unit:row.unit,
+    deleted:row.deletedFlag,finalFlag:row.finalFlag});
+ }
+ const core=parts.chain.length>0;
+ const postedRows=materialRows.filter(r=>parseNumber(r.qtyPosted)>0).length;
+ const postedCore=parts.chain.some(x=>x.posted>0);
+ const postedComplementary=Object.entries(parts).some(([name,rows])=>
+   name!=="chain"&&name!=="service"&&name!=="other"&&rows.some(x=>x.posted>0));
+ const shoes=parts.shoes.length>0;
+ const heavyFasteners=parts.fasteners.some(x=>x.qty>=40);
+ const drive=parts.sprocket.length>0;
+ const idler=parts.idler.length>0;
+ const rollers=parts.rollers.length>0;
+ const peripheralFamilies=[shoes,heavyFasteners,drive,idler,rollers].filter(Boolean).length;
+ // Não basta a palavra 'esteira' no nome de um parafuso, ou custo elevado.
+ // Conjuntos típicos: corrente/elos + sapatas + fixações; ou corrente + 2 outros sistemas.
+ const complete=core&&peripheralFamilies>=2;
+ const categories=Object.entries(parts).filter(([name,rows])=>name!=="other"&&name!=="service"&&rows.length).map(([name])=>name);
+ return {complete,core,shoes,heavyFasteners,drive,idler,rollers,
+   peripheralFamilies,materialRows:materialRows.length,postedRows,postedCore,postedComplementary,
+   categories,parts,reason:complete
+    ?"Conjunto central da esteira + componentes complementares em reserva"
+    :core?"Conjunto central encontrado, composição complementar insuficiente"
+    :"Sem evidência de corrente/conjunto de elos completo na MB24"};
+}
+function classifyRodante(order,{completionStatuses=["ENTE","ENCE"],cancellationStatuses=["NEXE","CANC"]}={}) {
+ const main=key(order.description||order.noteDescription);
+ const signature=rodanteMaterialSignature(order.reserves||[]);
+ const timeline=chronology(order);
+ const reserveText=key((order.reserves||[]).map(x=>x.description).join(" "));
+ let component="";
+ for(const [name,re] of Object.entries(patterns))if(re.test(main)){component=name;break;}
+ const narrativeComponent=component;
+ if(!component)for(const [name,re] of Object.entries(patterns))
+   if(re.test(reserveText+" "+key(order.materialText))){component=name;break;}
+ const materialOnly=Boolean(component&&!narrativeComponent);
+ const unrelatedFeed=/CORRENTE\s+DE\s+AVANCO/.test(main)&&!/ESTEIR|RODANTE|ROLETE|RODA\s+GUIA|RODA\s+MOTRIZ/.test(main);
+ if(unrelatedFeed)component="";
+ const namedPartial=/\b(ROLETES?|ROLAMENTOS?|RODA\s+GUIA|RODA\s+MOTRIZ|TENSOR|TENSION\w*|VALVULA\s+TENS\w*|PARAFUSOS?|PORCAS?|ARRUELAS?|SAPATAS?|PINOS?|BUCHAS?|ELOS\s+SOLTOS?|FPS|MODULOS?|PROTETOR(?:ES)?)\b/.test(main);
+ const explicitWhole=/(?:\bMATERIAL\s+RODANTE\s+COMPLETO\b|\bESTEIRAS?\s+COMPLETAS?\b)/
+   .test(main);
+ const trackText=/\b(ESTEIRAS?|ESTIRAS?|MATERIAL\s+RODANTE|TRACK\s+(?:CHAIN|GROUP|ASSEMBLY))\b/.test(main);
+ const assembly=/\b(MONTAGEM|MONTAR|INSTALACAO|INSTALAR|APLICACAO|SUBSTITUICAO|SUBSTITUIR|TROCA|TROCAR|RENOVACAO)\b/.test(main);
+ const replacement=activityPattern.test(main);
+ const installation=installationPattern.test(main)&&!replacement;
+ const adjustment=/\b(AJUST\w*|REPOSIC\w*|RECOLOC\w*|TENSION\w*|TENCION\w*|ESTIC\w*|ALINH\w*|LIXAR)\b|CAIU\s+(?:A\s+)?ESTEIRA|ESTEIRA\s+SAIU/.test(main)&&!replacement;
+ const inspection=preventivePattern.test(main)&&!replacement&&!installation&&!adjustment;
+ const logistics=/\b(ENVIO|COMPRA|AQUISICAO|FORNECIMENTO|MATERIAL\s+PARA|ORCAMENTO|COTACAO|TRANSPORTE\s+(?:DE|DAS)\s+ESTEIRAS)\b/.test(main)&&!replacement;
+ const status=key(order.sys).split(" ");
+ const cancelled=cancellationStatuses.map(key).some(x=>status.includes(x));
+ const closed=completionStatuses.map(key).some(x=>status.includes(x));
+ const costReal=parseNumber(order.costReal),costPlanned=parseNumber(order.costPlanned);
+ const right=/\bL\s*D\b|LADO\s+(?:DIR|DIREITO)|\bDIREITA\b|\bDIR\b/.test(main);
+ const left=/\bL\s*E\b|LADO\s+(?:ESQ|ESQUERDO)|\bESQUERDA\b|\bESQ\b/.test(main);
+ const both=(right&&left)||/\b(AMBOS\s+OS\s+LADOS|PAR\s+DE\s+ESTEIRAS)\b/.test(main);
+ const side=both?"ambos":right?"direito":left?"esquerdo":"não informado";
+ // O texto pode declarar o escopo completo mesmo que tenha sido aberto como BACKLOG.
+ // A BOM e a contabilização qualificam a execução separadamente.
+ const wholeScope=Boolean(component&&!logistics&&
+    (explicitWhole||(trackText&&(assembly||signature.complete)&&
+      (!namedPartial||signature.complete))));
+ const operationClass=cancelled?"cancelado / não executado":
+   logistics?"materiais / logística":
+   wholeScope?"troca de esteira / conjunto":
+   namedPartial&&(replacement||installation)?"troca parcial / componente":
+   adjustment?"ajuste / reposicionamento":
+   inspection?"inspeção / diagnóstico":
+   trackText&&signature.core?"intervenção em conjunto — verificar":
+   installation?"montagem / instalação":
+   replacement?"troca parcial / componente":
+   materialOnly?"indício apenas por reserva":"menção / indeterminado";
+ const isCandidate=Boolean(component&&operationClass==="troca de esteira / conjunto"&&!cancelled);
+ // Custos reais + composição completa + escopo técnico: evidência forte,
+ // inclusive com status LIB/MOME (sem alegar encerramento administrativo).
+ const eventStrong=Boolean(isCandidate&&signature.complete&&costReal>0&&
+   (signature.postedRows===0||(signature.postedCore&&signature.postedComplementary)));
+ const evidenceLevel=cancelled?"excluída":
+   eventStrong?(signature.postedCore?"alta (escopo + materiais registrados + custo real)":"alta (escopo + kit MB24 + custo real; registro não informado)"):
+   isCandidate&&signature.complete?"verificar custo, registro ou status (kit identificado)":
+   isCandidate&&costReal>0?"revisão necessária (custo sem kit MB24)":
+   isCandidate?"escopo declarado — execução não demonstrada":
+   "não elegível";
+ const evidence=eventStrong?"provável substituição integral: texto, materiais e custo compatíveis":
+   isCandidate?"escopo integral indicado; confirmar execução":operationClass;
+ // Preservar a data-base, mas registrar o encerramento da avaria como
+ // data mais plausível do evento quando é posterior ao planejamento.
+ const eventDate=timeline.faultEnd&&
+   (!timeline.dateBase||timeline.faultEnd>=timeline.dateBase)
+   ?timeline.faultEnd:timeline.reference;
+ const eventDateSource=eventDate===timeline.faultEnd&&timeline.faultEnd
+   ?"Fim da avaria":"Data-base / Entrada conforme disponibilidade";
+ return {component:wholeScope?"esteira completa":component,side,
+   replacement,installation,inspection,adjustment,operationClass,
+   evidence,evidenceLevel,isCandidate,eventStrong,fullMaterial:signature.core,
+   reservationHasParts:signature.materialRows>0&&!signature.complete,
+   closed,cancelled,costReal,costPlanned,materialOnly,
+   materialSignature:signature,
+   explicitWhole,wholeScope,namedPartial,eventDate,eventDateSource,
+   ...timeline,dateReal:timeline.actual,dateProxy:timeline.reference,
+   contextOnly:!component&&/ESTEIR|RODANTE/.test(key(order.flLabel))};
+}
+const diffDays=(a,b)=>(asDate(b).getTime()-asDate(a).getTime())/86400000;
+const mean=v=>v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
+const median=v=>{if(!v.length)return null;const t=[...v].sort((a,b)=>a-b);return t.length%2?t[(t.length-1)/2]:(t[t.length/2-1]+t[t.length/2])/2;};
+function analyzeRodante(model,{
+  allowProxy=true,allowWeak=false,component="esteira completa",assetPrefix="",asOf=isoDate(new Date()),
+  completionStatuses=["ENTE","ENCE"],cancellationStatuses=["NEXE","CANC"]
+}={}) {
+  const candidates=[];
+  for(const order of model.orders){
+    const analysis=classifyRodante(order,{completionStatuses,cancellationStatuses});
+    if(!analysis.component||(component!=="todos"&&analysis.component!==component))continue;
+    if(assetPrefix&&!key(order.identity.label+" "+order.identity.tag).includes(key(assetPrefix)))continue;
+    candidates.push({...order,analysis});
+  }
+  const eligible=candidates.filter(x=>x.analysis.isCandidate);
+  const financialOrders=candidates.map(x=>({
+    order:x.id,asset:x.identity.label,component:x.analysis.component,
+    operationClass:x.analysis.operationClass,side:x.analysis.side,
+    description:x.description,status:x.sys,activity:x.activity,
+    evidence:x.analysis.evidence,evidenceLevel:x.analysis.evidenceLevel,
+    costReal:x.analysis.costReal,costPlanned:x.analysis.costPlanned,
+    reserveLines:x.reserves.length,reservedMaterials:x.reserves.map(r=>r.material).filter(Boolean).join("; "),
+    dateBase:x.analysis.dateBase,faultEnd:x.analysis.faultEnd,entry:x.analysis.entry,
+    reference:x.analysis.reference,referenceSource:x.analysis.source,
+    technician:x.notifier
+  }));
+  const costGroups=new Map();
+  for(const r of financialOrders){
+    if(!costGroups.has(r.operationClass))costGroups.set(r.operationClass,[]);
+    costGroups.get(r.operationClass).push(r);
+  }
+  const costByClass=[...costGroups.entries()].map(([name,rows])=>{
+    const positive=rows.map(x=>x.costReal).filter(x=>x>0);
+    return {operationClass:name,orders:rows.length,
+      withRealCost:positive.length,zeroRealCost:rows.length-positive.length,
+      totalReal:rows.reduce((a,x)=>a+x.costReal,0),
+      totalPlanned:rows.reduce((a,x)=>a+x.costPlanned,0),
+      meanPositive:mean(positive),medianPositive:median(positive),
+      withReservation:rows.filter(x=>x.reserveLines>0).length,
+      reservationLines:rows.reduce((a,x)=>a+x.reserveLines,0)};
+  }).sort((a,b)=>b.totalReal-a.totalReal);
+  const materialsByOrder=[];
+  for(const x of candidates)for(const r of x.reserves){
+    materialsByOrder.push({order:x.id,asset:x.identity.label,operationClass:x.analysis.operationClass,
+      code:r.material||"SEM CÓDIGO SAP",description:r.description,unit:r.unit,
+      required:parseNumber(r.qty),registered:parseNumber(r.qtyPosted),difference:parseNumber(r.qtyDiff),
+      deleted:r.deletedFlag,finalFlag:r.finalFlag,reservation:r.id,
+      costOrderReal:x.analysis.costReal,
+      note:"Reserva não comprova aplicação; custo da ordem não é preço do material"});
+  }
+  const samples=[];
+  for(const c of eligible){
+    const a=c.analysis;
+    const supported=a.eventStrong||(allowWeak&&(a.closed||a.costReal>0));
+    const dated=Boolean(a.reference);
+    // Componente ou lado desconhecido não forma sequência de trocas comparável.
+    if(!supported||!dated||a.side==="não informado"||(asOf&&a.reference>asOf))continue;
+    if(!allowProxy&&!a.actual)continue;
+    if(component==="esteira completa"&&a.operationClass!=="troca de esteira / conjunto")continue;
+    if(a.operationClass==="troca mista / componentes adicionais")continue;
+    const selectedDate=allowProxy?a.reference:a.actual;
+    for(const side of a.side==="ambos"?["direito","esquerdo"]:[a.side])
+      samples.push({asset:c.identity.id,label:c.identity.label,tag:c.identity.tag,
+        component:a.component,side,date:selectedDate,dateSource:allowProxy?a.source:"data real",
+        order:c.id,confidence:a.evidenceLevel,
+        costReal:a.costReal,costPlanned:a.costPlanned,
+        source:c});
+  }
+  const groups=new Map();
+  for(const item of samples){
+    if(item.asset==="UNRESOLVED")continue;
+    const group=[item.asset,item.component,item.side].join("|");
+    if(!groups.has(group))groups.set(group,[]);
+    groups.get(group).push(item);
+  }
+  const intervals=[],audit=[],initialLifeEstimates=[];let clustered=0;
+  for(const [group,events] of groups){
+    events.sort((a,b)=>a.date.localeCompare(b.date)||a.order.localeCompare(b.order));
+    const distinct=[];
+    for(const e of events){
+      const last=distinct.at(-1);
+      if(last&&diffDays(last.date,e.date)<=7){
+        last.orders.push(e.order);last.costReal+=e.costReal;last.costPlanned+=e.costPlanned;
+        last.dateSources.add(e.dateSource);clustered++;continue;
+      }
+      distinct.push({...e,orders:[e.order],dateSources:new Set([e.dateSource])});
+    }
+    audit.push(...distinct.map(x=>({asset:x.label,tag:x.tag,component:x.component,
+      side:x.side,date:x.date,dateSource:[...x.dateSources].join(" + "),
+      orders:x.orders.join("; "),realCost:x.costReal,plannedCost:x.costPlanned,
+      origin:allowProxy?"referência de planejamento/avaria/entrada":"data de execução",
+      warning:"Agrupamento de até 7 dias é provisório e exige validação técnica"})));
+    // Primeira troca observada: utilizar entrada real em serviço quando fornecida;
+    // aquisição apenas aproxima/limita tempo desde compra.
+    if(distinct.length) {
+      const first=distinct[0];
+      const eq=first.asset.startsWith("EQ:")?model.byEquip.get(first.asset.slice(3)):null;
+      const serviceDate=isoDate(eq?.serviceStart);
+      const acquisition=isoDate(eq?.acquisitionDate);
+      const originDate=serviceDate||acquisition;
+      const source=serviceDate?"entrada em serviço":"aquisição (não é comissionamento)";
+      if(originDate&&first.date>=originDate) {
+        initialLifeEstimates.push({asset:first.label,tag:first.tag,component:first.component,
+          side:first.side,originDate,originSource:source,firstDate:first.date,
+          elapsedDays:diffDays(originDate,first.date),observedReplacements:distinct.length,
+          orders:first.orders.join("; "),evidence:first.confidence,
+          quality:serviceDate
+            ?"estimativa da primeira esteira se o histórico desde entrada em serviço for completo"
+            :"tempo máximo desde aquisição até a primeira troca observada; não é vida comprovada",
+          costFirstOrder:first.costReal});
+      }
+    }
+    for(let i=1;i<distinct.length;i++){
+      const earlier=distinct[i-1],later=distinct[i];
+      const days=diffDays(earlier.date,later.date);
+      if(days>0)intervals.push({asset:later.label,tag:later.tag,component:later.component,
+        side:later.side,first:earlier.date,last:later.date,days,
+        orders:earlier.orders.join("; ")+" → "+later.orders.join("; "),
+        quality:allowProxy?"intervalo entre datas de referência (estimado)":"intervalo real",
+        dateSources:[...new Set([...earlier.dateSources,...later.dateSources])].join("; ")});
+    }
+  }
+  const byAsset=new Map();
+  for(const x of intervals){
+    const k=[x.asset,x.component,x.side].join("|");
+    if(!byAsset.has(k))byAsset.set(k,[]);
+    byAsset.get(k).push(x.days);
+  }
+  const summary=[...byAsset.entries()].map(([k,days])=>{
+    const [asset,component,side]=k.split("|");
+    return {asset,component,side,intervals:days.length,meanDays:mean(days),
+      medianDays:median(days),minDays:Math.min(...days),maxDays:Math.max(...days)};
+  }).sort((a,b)=>b.intervals-a.intervals);
+  const allComponents=new Set(intervals.map(x=>x.component));
+  const mixingComponents=allComponents.size>1;
+  return {candidates,eligible,financialOrders,costByClass,materialsByOrder,
+    intervals,audit,initialLifeEstimates,summary,meanDays:mixingComponents?null:mean(intervals.map(x=>x.days)),
+    medianDays:mixingComponents?null:median(intervals.map(x=>x.days)),
+    mixingComponents,clustered,
+    missingSide:eligible.filter(x=>x.analysis.side==="não informado").length,
+    excludedWeak:eligible.filter(x=>!x.analysis.eventStrong).length,
+    futureDated:eligible.filter(x=>asOf&&x.analysis.reference>asOf).length,
+    withoutCost:candidates.filter(x=>x.analysis.costReal===0).length,
+    withoutReservation:candidates.filter(x=>!x.reserves.length).length,
+    dataMode:allowProxy?"datas-base/avaria/entrada (proxy)":"somente data real",
+    evidenceMode:allowWeak?"exploratório - inclui evidências fracas":"prudente - custo, status e materiais triangulados",
+    excluded:eligible.filter(x=>!x.analysis.reference||(asOf&&x.analysis.reference>asOf)||x.analysis.side==="não informado"||
+      !(x.analysis.closed||x.analysis.costReal>0)).length};
+}
+function enrichRows(model,role) {
+  const items=model.norm[role]||[];
+  return items.map(r=>{
+    const eq=model.byEquip.get(r.equipment);
+    const fl=model.byFL.get(r.fl);
+    const identity=resolveAsset(r.equipment,r.fl,r.description||r.object,model.byEquip,model.byFL,model.byTag,r.sortKey);
+    return {...r.raw,
+      "Enriq. Equipamento":r.equipment,
+      "Enriq. Denominação equipamento":eq?.object||r.object||"",
+      "Enriq. Local de instalação":r.fl,
+      "Enriq. Denominação local":fl?.flLabel||r.flLabel||"",
+      "Enriq. Chave do ativo":identity.id,
+      "Enriq. Método vínculo":identity.method,
+      "Enriq. Confiança vínculo":identity.confidence,
+      "Enriq. Status do sistema":r.sys,
+      "Enriq. Status do usuário":r.usr,
+      "Enriq. Atividade":r.activity,
+      "Enriq. Prioridade":r.priorityText||r.priority,
+      "Enriq. Criado por":r.createdBy,
+      "Enriq. Notificador":r.notifier||"",
+      ...(role==="equipment"?{
+        "Data de entrada em serviço":r.serviceStart||"",
+        "Enriq. Data de aquisição":r.acquisitionDate||""
+      }:{})
+    };
+  });
+}
+function exportMaterials(model) {
+  return [...model.materials.values()].map(m=>({
+    Material:m.material||"SEM CÓDIGO SAP",Descrição:m.description,UM:m.unit,
+    "Sem cadastro":m.uncoded?"SIM":"NÃO",
+    "Linhas MB24":m.rows,"Ordens distintas":m.orders.size,
+    "Quantidade solicitada (por unidade)":m.qty,
+    "Natureza":"Reserva / necessidade — não comprova saída física"
+  }));
+}
+
+
+/**
+ * Ciclo de vida por ativo e lado, incluindo primeira troca observada.
+ * As referências temporais da IW39 não se tornam datas de execução comprovadas.
+ * Nenhum dado corporativo faz parte deste módulo.
+ */
+function analyzeLifecycle(model,{
+  allowWeak=false,asOf=isoDate(new Date()),
+  completionStatuses=["ENTE","ENCE"],cancellationStatuses=["NEXE","CANC"],
+  assetFilter=""
+}={}) {
+  const categoryOf=(name)=>{
+    const n=key(name);
+    if(/TRATOR\s+DE\s+ESTEIRAS|BULLDOZER|\bDOZER\b|\bCAT\s+D[0-9]\b/.test(n))return "Tratores de esteiras";
+    if(/ESCAVADEIRA|EXCAVATOR|SHOVEL/.test(n))return "Escavadeiras";
+    if(/PERFURATRIZ|DRILL|DR410|DI650/.test(n))return "Perfuratrizes";
+    return "Outros / verificar";
+  };
+  const isTracked=(name)=>categoryOf(name)!=="Outros / verificar";
+  const machines=new Map();
+  for(const e of model.norm.equipment){
+    if(!e.id||!isTracked(e.object+" "+e.model))continue;
+    if(assetFilter&&!key(e.object+" "+e.id).includes(key(assetFilter)))continue;
+    machines.set("EQ:"+e.id,{id:"EQ:"+e.id,name:e.object||e.id,
+      tag:machineTag(e.object)||machineTag(e.inventory),family:categoryOf(e.object+" "+e.model),
+      acquisition:isoDate(e.acquisitionDate),commissioned:isoDate(e.serviceStart),
+      model:e.model||"",equipment:e.id});
+  }
+  const audit=[],valid=[],materialDetails=[];
+  for(const o of model.orders){
+    const a=classifyRodante(o,{completionStatuses,cancellationStatuses});
+    if(!a.component)continue;
+    const id=o.identity.id;
+    const e=id.startsWith("EQ:")?model.byEquip.get(id.slice(3)):null;
+    const label=e?.object||o.identity.label;
+    if(assetFilter&&!key(label+" "+id).includes(key(assetFilter)))continue;
+    const tracked=isTracked(label+" "+(e?.model||""));
+    if(!tracked&&!machines.has(id))continue;
+    if(!machines.has(id))machines.set(id,{id,name:label,
+      tag:o.identity.tag||machineTag(label),
+      family:categoryOf(label+" "+(e?.model||"")),acquisition:isoDate(e?.acquisitionDate),
+      commissioned:isoDate(e?.serviceStart),model:e?.model||"",equipment:e?.id||""});
+    const reserveList=o.reserves.map(x=>({
+      reservation:x.id,material:x.material||"",description:x.description||"",
+      qty:x.qty,unit:x.unit,deleted:x.deletedFlag,finalFlag:x.finalFlag
+    }));
+    const isWhole=a.operationClass==="troca de esteira / conjunto";
+    const statusReliable=a.eventStrong;
+    const accepted=isWhole&&a.isCandidate&&a.eventDate&&(!asOf||a.eventDate<=asOf)
+      &&!a.cancelled&&(statusReliable||allowWeak);
+    let reason="";
+    if(!isWhole)reason="O serviço não é troca completa da esteira";
+    else if(a.cancelled)reason="Status de cancelamento";
+    else if(!a.eventDate)reason="Sem referência cronológica";
+    else if(asOf&&a.eventDate>asOf)reason="Intervenção com data futura";
+    else if(!statusReliable&&!allowWeak)reason="Escopo de conjunto sem kit MB24 e custo real suficientes";
+    else if(a.side==="não informado")reason="Provável troca integral; lado não informado — sem intervalos por lado";
+    else reason="Elegível para reconstrução de ciclo";
+    for(const res of reserveList)materialDetails.push({
+      equipment:e?.id||"",asset:label,order:o.id,
+      dateReference:a.eventDate,side:a.side,operationClass:a.operationClass,
+      reservation:res.reservation,material:res.material||"SEM CÓDIGO",
+      description:res.description,required:res.qty,unit:res.unit,
+      deleted:res.deleted,finalFlag:res.finalFlag,
+      warning:"Reserva não comprova movimento de estoque ou montagem"
+    });
+    const record={
+      equipment:e?.id||"",objectId:id,asset:label,tag:machines.get(id).tag,
+      family:machines.get(id).family,
+      order:o.id,notes:(o.notes||[]).map(x=>x.id).filter(Boolean).join("; "),
+      description:o.description,side:a.side,component:a.component,
+      operationClass:a.operationClass,status:o.sys,evidence:a.evidenceLevel,
+      accepted:accepted?"SIM":"NÃO",reason,
+      materialEvidence:a.materialSignature.reason,
+      materialFamilies:a.materialSignature.categories.join("; "),
+      scopeEvidence:a.explicitWhole?"Escopo completo declarado":a.wholeScope?"Intervenção em esteira/conjunto":"Componente ou outro serviço",
+      supportingOrders:"",sideEvidence:"Texto da OS",
+      dateBase:a.dateBase,faultEnd:a.faultEnd,entry:a.entry,
+      dateReference:a.eventDate,referenceSource:a.eventDateSource,
+      costReal:a.costReal,costPlanned:a.costPlanned,
+      reserveCount:reserveList.length,
+      reservedMaterials:reserveList.map(x=>x.material||("SEM COD: "+x.description)).join("; ")
+    };
+    audit.push(record);
+
+  }
+
+  // Uma OS principal com materiais/custo pode estar vinculada a outra OS de
+  // escopo explícito. A associação exige MESMO ativo e sinais documentais,
+  // e nunca cria nova troca a partir da OS de apoio.
+  for(const record of audit){
+    if(record.accepted!=="SIM"||!record.evidence.startsWith("alta"))continue;
+    const related=audit.filter(other=>other.objectId===record.objectId&&
+      other.order!==record.order&&other.accepted!=="SIM"&&
+      other.operationClass==="troca de esteira / conjunto"&&other.costReal===0);
+    const sameEnd=related.filter(other=>record.faultEnd&&
+      other.faultEnd===record.faultEnd);
+    let supports=sameEnd;
+    if(!supports.length&&!record.faultEnd){
+      // No intervalo curto, uma OS de substituição pode documentar a data
+      // mais recente de montagem enquanto a OS com BOM concentra o custo.
+      const candidates=related.filter(other=>
+        other.dateBase&&record.dateBase&&
+        other.dateBase>=record.dateBase&&
+        diffDays(record.dateBase,other.dateBase)<=45&&
+        (!asOf||other.dateBase<=asOf)&&
+        /\b(SUBSTITUICAO|SUBSTITUIR|TROCA|TROCAR)\b/.test(key(other.description)));
+      candidates.sort((a,b)=>diffDays(record.dateBase,a.dateBase)-
+        diffDays(record.dateBase,b.dateBase));
+      supports=candidates.slice(0,1);
+      if(supports.length){
+        record.dateReference=supports[0].dateBase;
+        record.referenceSource="Data-base de OS relacionada (inferência; validar)";
+      }
+    }
+    if(supports.length){
+      record.supportingOrders=supports.map(x=>x.order).join("; ");
+      if(record.side==="não informado"){
+        const explicit=supports.find(x=>x.side!=="não informado");
+        if(explicit){
+          record.side=explicit.side;
+          record.sideEvidence="OS relacionada "+explicit.order;
+        }
+      }
+    }
+  }
+
+  // Separar evento por ordem (máquina) e ciclos físicos por lado.
+  // A OS sem lado continua contabilizada no equipamento, mas não inventamos
+  // dois conjuntos independentes e não calculamos intervalos por lado.
+  const acceptedRecords=audit.filter(r=>r.accepted==="SIM");
+  for(const record of acceptedRecords){
+    if(record.side==="ambos"){
+      valid.push({...record,side:"direito",originSide:"ambos"});
+      valid.push({...record,side:"esquerdo",originSide:"ambos"});
+    }else if(record.side!=="não informado"){
+      valid.push({...record,originSide:record.side});
+    }
+
+  }
+
+  const equipmentEvents=acceptedRecords.map(record=>{
+    const machine=machines.get(record.objectId);
+    const start=machine?.commissioned||machine?.acquisition||"";
+    const elapsed=start&&record.dateReference>=start?diffDays(start,record.dateReference):null;
+    const peers=audit.filter(x=>x.objectId===record.objectId&&x.costReal>0)
+      .map(x=>x.costReal);
+    const baseline=median(peers);
+    return {
+      equipment:record.equipment,asset:record.asset,tag:record.tag,family:record.family,
+      order:record.order,relatedOrders:record.supportingOrders,
+      description:record.description,side:record.side,sideEvidence:record.sideEvidence,
+      date:record.dateReference,dateSource:record.referenceSource,
+      firstElapsedDays:elapsed,firstElapsedOrigin:machine?.commissioned
+        ?"Entrada em serviço":"Aquisição (aproximada)",
+      materialEvidence:record.materialEvidence,materialFamilies:record.materialFamilies,
+      costReal:record.costReal,costMedianPeers:baseline,
+      costRatio:baseline>0?record.costReal/baseline:null,
+      conclusion:"Possível troca integral — escopo, conjunto de materiais e custo compatíveis; validar baixa e execução"
+    };
+  });
+  const groups=new Map();
+  for(const x of valid){
+    const id=x.objectId+"|"+x.side;
+    if(!groups.has(id))groups.set(id,[]);
+    groups.get(id).push(x);
+  }
+  const cycles=[],equipmentSummary=[],timeline=[];
+  const maxDate=asOf||"";
+  for(const machine of machines.values()){
+    const selected=[...groups.entries()].filter(([k])=>k.startsWith(machine.id+"|"));
+    let totalEvents=0,completed=0,initialEstimates=0;
+    let totalCost=0;const orderSet=new Set(),intervalDays=[];
+    for(const [,events] of selected){
+      events.sort((a,b)=>a.dateReference.localeCompare(b.dateReference)||a.order.localeCompare(b.order));
+      const dedup=[];
+      for(const e of events){
+        const last=dedup.at(-1);
+        if(last&&diffDays(last.dateReference,e.dateReference)<=7){
+          last.mergedOrders.push(e.order);
+          last.mergedRecords.push(e);
+          continue;
+        }
+        dedup.push({...e,mergedOrders:[e.order],mergedRecords:[e]});
+      }
+      const start=machine.commissioned||machine.acquisition;
+      const startType=machine.commissioned?"Comissionamento":machine.acquisition?"Aquisição (aproximação)":"Desconhecida";
+      for(let i=0;i<dedup.length;i++){
+        const event=dedup[i],prev=dedup[i-1];
+        const anchor=i===0?start:prev.dateReference;
+        const anchorOrder=i===0?"":prev.order;
+        const days=anchor&&event.dateReference>=anchor?diffDays(anchor,event.dateReference):null;
+        const kind=i===0?"Primeira troca observada":"Troca subsequente";
+        const quality=i===0
+          ?machine.commissioned?"Primeira vida aproximada (confirmar esteira original)"
+            :machine.acquisition?"Tempo desde aquisição (NÃO é vida confirmada)"
+            :"Sem marco inicial"
+          :"Intervalo estimado entre ordens (não horas operadas)";
+        const aggregateCost=event.mergedRecords.reduce((t,r)=>t+r.costReal,0);
+        cycles.push({
+          equipment:machine.equipment,asset:machine.name,tag:machine.tag,family:machine.family,model:machine.model||"",
+          side:event.side,cycleType:kind,sequence:i+1,
+          previousOrder:anchorOrder,order:event.order,
+          groupedOrders:event.mergedOrders.join("; "),
+          begin:anchor||"",end:event.dateReference,days:days??"",
+          referenceSource:event.referenceSource,initialSource:i===0?startType:"Troca anterior",
+          confidence:event.evidence,quality,
+          costOfOrders:aggregateCost,partNumbers:event.mergedRecords.map(r=>r.reservedMaterials).filter(Boolean).join("; "),
+          materialRows:event.mergedRecords.reduce((t,r)=>t+r.reserveCount,0),
+          operationalProof:"Pendente: confirmar execução e movimento de material"
+        });
+        totalEvents++;if(i>0&&days!==null){completed++;intervalDays.push(days)}
+        if(i===0&&days!==null)initialEstimates++;
+        for(const part of event.mergedRecords)orderSet.add(part.order);
+      }
+      if(dedup.length&&maxDate&&dedup.at(-1).dateReference<=maxDate){
+        const last=dedup.at(-1);
+        timeline.push({
+          equipment:machine.equipment,asset:machine.name,family:machine.family,
+          side:last.side,lastOrder:last.order,lastDate:last.dateReference,
+          asOf:maxDate,elapsedDays:diffDays(last.dateReference,maxDate),
+          description:"Tempo desde última ordem candidata; ciclo em aberto/censurado, NÃO uma falha observada"
+        });
+      }
+    }
+    const machineAudit=audit.filter(x=>x.objectId===machine.id);
+    const acceptedAudit=machineAudit.filter(x=>x.accepted==="SIM");
+    const withoutSide=acceptedAudit.filter(x=>x.side==="não informado").length;
+    const machineEvents=equipmentEvents.filter(x=>x.asset===machine.name&&x.equipment===machine.equipment);
+    machineEvents.sort((a,b)=>a.date.localeCompare(b.date));
+    const firstMachineEvent=machineEvents[0];
+    const allCandidateOrders=[...new Set(machineAudit.filter(x=>x.operationClass==="troca de esteira / conjunto").map(x=>x.order))];
+    totalCost=machineAudit.reduce((sum,x)=>sum+x.costReal,0);
+    equipmentSummary.push({
+      equipment:machine.equipment,asset:machine.name,tag:machine.tag,family:machine.family,
+      commissioning:machine.commissioned,acquisition:machine.acquisition,
+      acceptedOrders:acceptedAudit.length,observedSides:totalEvents,
+      firstQualifiedOrder:firstMachineEvent?.order||"",
+      firstQualifiedDate:firstMachineEvent?.date||"",
+      firstElapsedDays:firstMachineEvent?.firstElapsedDays??"",
+      subsequentIntervals:completed,meanDays:intervalDays.length?mean(intervalDays):"",
+      firstLifeEstimates:initialEstimates,withoutSide,
+      candidateOrders:allCandidateOrders.join("; "),
+      acceptedOrderNumbers:acceptedAudit.map(x=>x.order).join("; "),
+      costOfRelatedOrders:totalCost,
+      status:acceptedAudit.length?"Com provável troca completa auditável":"Sem troca completa validada no recorte"
+    });
+  }
+  equipmentSummary.sort((a,b)=>a.family.localeCompare(b.family,"pt-BR")||a.asset.localeCompare(b.asset,"pt-BR"));
+  cycles.sort((a,b)=>a.family.localeCompare(b.family,"pt-BR")||a.asset.localeCompare(b.asset,"pt-BR")||
+    a.side.localeCompare(b.side,"pt-BR")||a.sequence-b.sequence);
+  audit.sort((a,b)=>a.asset.localeCompare(b.asset,"pt-BR")||a.dateReference.localeCompare(b.dateReference)||a.order.localeCompare(b.order));
+  return {equipmentSummary,cycles,audit,materialDetails,equipmentEvents,openCycles:timeline,
+    metrics:{trackedEquipment:machines.size,ordersAudited:audit.length,
+      approvedOrders:new Set(acceptedRecords.map(x=>x.order)).size,
+      closedIntervals:cycles.filter(x=>x.cycleType==="Troca subsequente"&&x.days!=="").length,
+      firstEstimates:cycles.filter(x=>x.cycleType==="Primeira troca observada"&&x.days!=="").length,
+      missingSide:acceptedRecords.filter(x=>x.side==="não informado").length}
+  };
+}
+
+const SESSION_FORMAT="sap-history-session";
+const SESSION_VERSION=1;
+function serializeSession(bases,loaded=[],settings={}) {
+  return {format:SESSION_FORMAT,version:SESSION_VERSION,
+    savedAt:new Date().toISOString(),
+    description:"BACKUP LOCAL CONFIDENCIAL: contém as informações originais carregadas pelo usuário",
+    bases:Object.fromEntries(ROLES.map(role=>[role,Array.isArray(bases[role])?bases[role]:[]])),
+    loaded,settings};
+}
+function restoreSession(value) {
+  if(!value||typeof value!=="object"||value.format!==SESSION_FORMAT||value.version!==SESSION_VERSION)
+    throw new Error("Arquivo não é uma sessão SAP suportada (formato/versão).");
+  if(!value.bases||typeof value.bases!=="object")throw new Error("Sessão sem bases SAP.");
+  const bases={};
+  for(const role of ROLES){
+    const rows=value.bases[role]||[];
+    if(!Array.isArray(rows)||rows.length>1000000||rows.some(x=>!x||typeof x!=="object"||Array.isArray(x)))
+      throw new Error("Base inválida na sessão: "+role);
+    bases[role]=rows;
+  }
+  return {bases,loaded:Array.isArray(value.loaded)?value.loaded:[],
+    settings:value.settings&&typeof value.settings==="object"&&!Array.isArray(value.settings)?value.settings:{}};
+}
+
+const DashboardModule=(function(){
+/* Gerador de relatório local — somente código, nenhum cadastro real. */
+const DASHBOARD_VERSION="1.0";
+const toText=v=>v==null?"":String(v);
+const escapeHtml=v=>toText(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dateBR=v=>{const s=toText(v);const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+"/"+m[2]+"/"+m[1]:s||"—";};
+const money=v=>Number.isFinite(Number(v))?Number(v).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}):"—";
+const days=v=>Number.isFinite(Number(v))&&v!==""?Math.round(Number(v)).toLocaleString("pt-BR"):"—";
+const median=xs=>{if(!xs.length)return null;const s=[...xs].sort((a,b)=>a-b),i=Math.floor(s.length/2);return s.length%2?s[i]:(s[i-1]+s[i])/2};
+function inferEquipmentModel(asset,model=""){
+ const s=(toText(model)+" "+toText(asset)).toUpperCase();
+ const match=s.match(/\b(DR410I|DI650I|D560|D9T|D9R|D9|D8|D7|D6|6030|395|374|352|336|320|313|303\.5|PC[0-9]+)\b/);
+ return match?match[1]:toText(model)||"Não identificado";
+}
+function buildDashboardData(lifecycle,{excluded=[],includeAll=true,createdAt=new Date().toISOString(),title="Ciclo de Vida — Material Rodante"}={}){
+ if(!lifecycle||!Array.isArray(lifecycle.equipmentSummary)||!Array.isArray(lifecycle.audit))throw new Error("Relatório de ciclo de vida inválido.");
+ const excludedIds=new Set(excluded.map(toText));
+ const machines=lifecycle.equipmentSummary.map(m=>{
+  const id=toText(m.equipment||m.objectId||m.tag||m.asset);
+  const audits=lifecycle.audit.filter(a=>toText(a.equipment||a.objectId||a.tag)===id||(!a.equipment&&a.asset===m.asset))
+   .sort((a,b)=>toText(b.dateReference||b.reference).localeCompare(toText(a.dateReference||a.reference)));
+  const unique=new Map();
+  for(const a of audits){const os=toText(a.order);if(os&&!unique.has(os))unique.set(os,a);}
+  const cycles=(lifecycle.cycles||[]).filter(c=>toText(c.equipment||c.objectId||c.tag)===id||(!c.equipment&&c.asset===m.asset));
+  const machineEvents=(lifecycle.equipmentEvents||[]).filter(x=>
+    toText(x.equipment||x.tag)===id||(!x.equipment&&x.asset===m.asset));
+  const knownFirst=cycles.filter(c=>toText(c.cycleType||c.kind).toLowerCase().includes("primeira")&&Number.isFinite(Number(c.days??c.elapsedDays))&&toText(c.days??c.elapsedDays)!=="").map(c=>Number(c.days??c.elapsedDays));
+  const subsequent=cycles.filter(c=>toText(c.cycleType||c.kind).toLowerCase().includes("subsequente")&&Number.isFinite(Number(c.days??c.elapsedDays))&&toText(c.days??c.elapsedDays)!=="").map(c=>Number(c.days??c.elapsedDays));
+  const firstEventDays=machineEvents.map(x=>x.firstElapsedDays).filter(x=>x!=null&&Number.isFinite(+x)).map(Number);
+  const stat=subsequent.length?median(subsequent):knownFirst.length?median(knownFirst):firstEventDays.length?Math.min(...firstEventDays):null;
+  const statKind=subsequent.length?"Mediana entre substituições":knownFirst.length?"Tempo até 1ª troca (estimado)":firstEventDays.length?"Tempo até primeira intervenção integral (estimado)":"Sem ciclo estimável";
+  const approvedAudit=[...unique.values()].filter(a=>a.accepted==="SIM");
+  const acceptedOS=new Set([...cycles.map(c=>toText(c.order)),
+    ...approvedAudit.map(a=>toText(a.order))].filter(Boolean));
+
+  const materialDetails=(lifecycle.materialDetails||[]).filter(x=>toText(x.equipment||x.objectId||x.tag)===id||(!x.equipment&&x.asset===m.asset));
+  const materialByOrder=new Map();
+  for(const r of materialDetails){const os=toText(r.order);if(!materialByOrder.has(os))materialByOrder.set(os,[]);materialByOrder.get(os).push({
+   reservation:toText(r.reservation),material:toText(r.material||r.code),description:toText(r.description),
+   qty:toText(r.required??r.qty),unit:toText(r.unit),deleted:toText(r.deleted),finalFlag:toText(r.finalFlag)
+  });}
+  const orders=[...unique.values()].map(a=>{
+    const os=toText(a.order);
+    const materials=materialByOrder.get(os)||[];
+    return {
+     order:os,description:toText(a.description),dateBase:toText(a.dateBase),
+     faultEnd:toText(a.faultEnd),entry:toText(a.entry),dateReference:toText(a.dateReference||a.reference),
+     referenceSource:toText(a.referenceSource||a.dateSource),costReal:Number(a.costReal??a.cost??0)||0,
+     costPlanned:Number(a.costPlanned??a.planned??0)||0,
+     classification:toText(a.operationClass||a.classification),status:toText(a.status),
+     evidence:toText(a.evidence||a.confidence),reason:toText(a.reason||a.justification),
+     materialEvidence:toText(a.materialEvidence),materialFamilies:toText(a.materialFamilies),
+     supportingOrders:toText(a.supportingOrders),
+     eventDateSource:toText(a.referenceSource),
+     scopeEvidence:toText(a.scopeEvidence),
+     isChange:acceptedOS.has(os),side:toText(a.side),materials,
+     materialCount:materials.length||Number(a.reserveCount??a.materialCount??0)||0
+    };
+  });
+  const operationalStart=toText(m.commissioning||m.commissioned||m.serviceStart||m.acquisition);
+  const operationalSource=m.commissioning||m.commissioned||m.serviceStart?"Início em serviço":"Aquisição — estimativa";
+  return {
+   id,equipment:toText(m.equipment||""),tag:toText(m.tag),asset:toText(m.asset),
+   family:toText(m.family),model:inferEquipmentModel(m.asset,m.model),
+   operationalStart,operationalSource,days:stat,daysKind:statKind,
+   intervalCount:subsequent.length,firstCount:knownFirst.length||firstEventDays.length,
+   changeOrders:acceptedOS.size,trackedSides:cycles.length,
+   orders,selected:!excludedIds.has(id),
+   noChangeMessage:acceptedOS.size?"":"Nenhuma troca de conjunto qualificada no recorte; ordens de inspeção e reparo permanecem para consulta."
+  };
+ });
+ return {format:"sap-rodante-dashboard",version:DASHBOARD_VERSION,title,createdAt,
+  disclaimer:"Datas-base são planejadas e não comprovam execução. Aquisição não comprova início de serviço nem instalação da esteira original. Valores monetários são custos da OS, não necessariamente apenas do material rodante. Reservas não comprovam consumo físico.",
+  machines:includeAll?machines:machines.filter(m=>m.selected)};
+}
+
+
+/** Identificador estável de decisão: mesmo código de OS pode existir em ativos distintos. */
+function reviewOrderKey(assetId,orderId) {
+ return String(assetId)+"|"+String(orderId);
+}
+function normalizeReviewDecisions(raw) {
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return {};
+ const out={},validSides=new Set(["não informado","direito","esquerdo","ambos"]);
+ let count=0;
+ for(const [id,v] of Object.entries(raw)){
+  if(++count>100000)throw new Error("Arquivo de revisões excede limite de decisões.");
+  if(typeof id!=="string"||!id.includes("|")||id.length>250||!v||typeof v!=="object"||Array.isArray(v))continue;
+  const d={};
+  if(typeof v.selected==="boolean")d.selected=v.selected;
+  if(typeof v.side==="string"&&validSides.has(v.side))d.side=v.side;
+  if(typeof v.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v.date))d.date=v.date;
+  if(typeof v.note==="string")d.note=v.note.slice(0,1000);
+  if(Object.keys(d).length)out[id]=d;
+ }
+ return out;
+}
+function exportReviewFile(reviews) {
+ return {format:"sap-rodante-reviews",version:1,
+  exportedAt:new Date().toISOString(),reviews:normalizeReviewDecisions(reviews)};
+}
+function importReviewFile(file) {
+ if(!file||file.format!=="sap-rodante-reviews"||file.version!==1)
+  throw new Error("Arquivo de decisões incompatível.");
+ return normalizeReviewDecisions(file.reviews);
+}
+function isoToDay(value) {
+ const v=toText(value),m=v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ if(!m)return null;
+ const ts=Date.UTC(Number(m[1]),Number(m[2])-1,Number(m[3]));
+ const d=new Date(ts);
+ return d.toISOString().slice(0,10)===v?ts/86400000:null;
+}
+/** Recalcula indicadores SEM depender da classificação rígida.
+ * A revisão do analista substitui só a aceitação, data e lado informados,
+ * conservando classificações e evidências originais para comparação.
+ */
+function recalculateReviewedDashboard(data,reviews={}) {
+ const decisions=normalizeReviewDecisions(reviews);
+ const result={...data,machines:(data.machines||[]).map(m=>{
+  const orders=(m.orders||[]).map(o=>{
+    const id=reviewOrderKey(m.id,o.order),manual=decisions[id]||{};
+    const selected=typeof manual.selected==="boolean"?manual.selected:Boolean(o.isChange);
+    const side=manual.side||o.side||"não informado";
+    const date=manual.date||o.dateReference||o.faultEnd||o.dateBase||o.entry||"";
+    return {...o,reviewKey:id,selected,side,date,
+      reviewNote:manual.note||"",reviewStatus:typeof manual.selected==="boolean"?"Decisão manual":"Sugestão automática"};
+  });
+  const chosen=orders.filter(x=>x.selected);
+  const timeline={direito:[],esquerdo:[]};
+  const seen=new Set();
+  for(const o of chosen) {
+    if(seen.has(o.order))continue;
+    seen.add(o.order);
+    const day=isoToDay(o.date);
+    if(day===null)continue;
+    const sides=o.side==="ambos"?["direito","esquerdo"]:[o.side];
+    for(const side of sides)if(timeline[side])timeline[side].push({day,order:o.order});
+  }
+  let intervalCount=0;
+  const periods=[];
+  for(const side of ["direito","esquerdo"]){
+    const sorted=timeline[side].sort((a,b)=>a.day-b.day||a.order.localeCompare(b.order));
+    for(let i=1;i<sorted.length;i++){
+      const span=sorted[i].day-sorted[i-1].day;
+      if(span>0){periods.push(span);intervalCount++;}
+    }
+  }
+  const startDay=isoToDay(m.operationalStart);
+  const allDated=chosen.map(x=>isoToDay(x.date)).filter(x=>x!==null);
+  const firstDay=allDated.length?Math.min(...allDated):null;
+  const firstAge=startDay!==null&&firstDay!==null&&firstDay>=startDay?firstDay-startDay:null;
+  const computedDays=periods.length?median(periods):firstAge;
+  const kind=periods.length?"Mediana entre trocas revisadas (por lado)":
+    firstAge!==null?"Tempo desde "+(m.operationalSource?.startsWith("Aquisição")?"aquisição":"início em serviço")+
+      " até 1ª OS de troca revisada":"Sem ciclo estimável";
+  const manualCount=orders.filter(x=>x.reviewStatus==="Decisão manual").length;
+  const totalCost=chosen.reduce((sum,x)=>sum+(Number(x.costReal)||0),0);
+  return {...m,orders,days:computedDays,daysKind:kind,
+   changeOrders:chosen.length,intervalCount,firstCount:firstAge!==null?1:0,
+   trackedSides:timeline.direito.length+timeline.esquerdo.length,
+   reviewedOrders:manualCount,reviewedCostTotal:totalCost,
+   firstDate:firstDay===null?"":new Date(firstDay*86400000).toISOString().slice(0,10),
+   noChangeMessage:chosen.length?"":"Nenhuma OS marcada como troca nesta revisão."};
+ })};
+ return result;
+}
+
+const DASHBOARD_STYLE=[
+".report-app{font-family:Segoe UI,Arial,sans-serif;color:#173042;font-size:14px;line-height:1.52}",
+".report-app *{box-sizing:border-box}.report-app .report-grid{display:grid;gap:16px}",
+".report-app .report-machine{background:#fff;border:1px solid #d8e3e7;border-radius:15px;overflow:hidden;box-shadow:0 7px 26px #143f4e0d}",
+".report-app .report-machine-header{padding:18px 20px;background:linear-gradient(110deg,#073d51,#005471);color:white;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:3px solid #c3942c}",
+".report-app .report-tag{font-weight:850;font-size:24px;letter-spacing:.03em;color:#f3d181}",
+".report-app .report-type{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:#bcd9e3}",
+".report-app .report-name{font-size:15px;font-weight:700;margin:4px 0}",
+".report-app .report-sub{font-size:12px;color:#e1ecf0}",
+".report-app .report-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px 18px 12px}",
+".report-app .report-kpi{padding:15px;background:#f4f8fa;border:1px solid #dbe5e9;border-radius:12px}",
+".report-app .report-kpi .value{font-size:26px;font-weight:850;color:#005471;line-height:1.12}",
+".report-app .report-kpi .label{color:#57717f;font-size:12px;margin-top:5px}",
+".report-app .report-note{padding:0 18px 12px;color:#607783;font-size:12px}",
+".report-app .report-section-head{padding:11px 18px;font-weight:800;background:#f5f8f9;border-top:1px solid #e2eaed;color:#254d60}",
+".report-app .report-table-scroller{overflow:auto;max-width:100%}",
+".report-app table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font-size:12px}",
+".report-app th{font-weight:800;background:#e9f0f3;color:#2e4d5c;padding:10px 11px}",
+".report-app td{padding:10px 11px;border-top:1px solid #e3eaee;vertical-align:top}",
+".report-app td.description{min-width:190px;max-width:410px;white-space:normal}",
+".report-app tr:hover td{background:#f7fafb}",
+".report-app .report-pill{font-size:11px;display:inline-block;padding:3px 9px;border-radius:99px;background:#eaf5ed;color:#166949;font-weight:800}",
+".report-app .report-pill.review{background:#fff1dd;color:#8d6322}",
+".report-app .report-evidence{display:block;white-space:normal;color:#56717e;font-size:11px;margin-top:5px;min-width:180px;max-width:310px}",
+".report-app .report-edit{min-width:190px;display:grid;gap:5px;font-size:11px;color:#526875}",
+".report-app .report-edit label{display:flex;align-items:center;gap:6px;white-space:normal}",
+".report-app .report-edit select,.report-app .report-edit input[type=date],.report-app .report-edit input[type=text]{border:1px solid #cadce4;border-radius:5px;padding:5px;font:inherit;max-width:215px}",
+".report-app .report-edit .report-change-check{width:16px;height:16px;accent-color:#005471}",
+".report-app .report-tr-change td{background:#f1faf6}",
+".report-app details summary{cursor:pointer;color:#005471;font-weight:750;white-space:nowrap;list-style:none}",
+".report-app details summary::before{content:'▸ ';color:#c3942c}.report-app details[open] summary::before{content:'▾ '}",
+".report-app .report-materials{margin-top:10px;max-width:540px;border:1px solid #d8e5e9;border-radius:8px;overflow:auto;max-height:240px}",
+".report-app .report-materials table{font-size:11px}.report-app .report-materials td,.report-app .report-materials th{padding:7px}",
+".report-app .report-materials p{padding:9px;white-space:normal;color:#6a7d85;margin:0}",
+".report-app .report-footer{padding:13px 18px;color:#536b75;font-size:12px;background:#f7fafb}",
+".report-app .report-empty{padding:14px 18px;color:#667f8b}",
+".report-app:not(.report-show-other) tr.report-other{display:none}",
+".report-app .report-nochange{padding:6px 18px 16px;color:#976e2e;font-size:12px}",
+"@media(max-width:700px){.report-app .report-kpis{grid-template-columns:1fr 1fr}.report-app .report-machine-header{padding:15px}.report-app .report-tag{font-size:20px}.report-app .report-kpi .value{font-size:22px}}",
+"@media print{.report-app .report-machine{break-inside:avoid;box-shadow:none;margin-bottom:10px}.report-app details:not([open]) .report-materials{display:none}}"
+].join("");
+
+function renderDashboardCards(data,{includeOther=false,editable=true}={}){
+ if(!data||!Array.isArray(data.machines))throw new Error("Dados do dashboard inválidos.");
+ const visible=data.machines.filter(m=>m.selected!==false);
+ const head='<div class="report-app'+(includeOther?' report-show-other':'')+'"><div class="report-grid">';
+ const html=visible.map(m=>{
+  const start=m.operationalStart?dateBR(m.operationalStart):"Não disponível";
+  const source=m.operationalStart?m.operationalSource:"Sem data de entrada em serviço ou aquisição";
+  const body=m.orders.map(o=>{
+   const checked=o.selected??o.isChange;
+   const rows=o.materials||[];
+   const materialContent=rows.length?
+    '<table><thead><tr><th>Reserva</th><th>Material</th><th>Descrição</th><th>Qtd.</th><th>UM</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+escapeHtml(r.reservation)+'</td><td>'+escapeHtml(r.material)+'</td><td>'+escapeHtml(r.description)+'</td><td>'+escapeHtml(r.qty)+'</td><td>'+escapeHtml(r.unit)+'</td></tr>').join('')+
+    '</tbody></table>':
+    '<p>Não há itens de reserva nesta exportação. Isso não demonstra ausência de material aplicado.</p>';
+   const choice=editable?'<div class="report-edit"><label><input class="report-change-check" data-review-select type="checkbox"'+(checked?' checked':'')+'> Conta como troca</label>'+
+    '<label>Lado <select data-review-side>'+["não informado","direito","esquerdo","ambos"].map(v=>'<option value="'+v+'"'+((o.side||"não informado")===v?' selected':'')+'>'+escapeHtml(v)+'</option>').join("")+'</select></label>'+
+    '<label>Data do evento <input data-review-date type="date" value="'+escapeHtml(o.date||o.dateReference||"")+'"></label>'+
+    '<label>Justificativa <input data-review-note type="text" maxlength="1000" value="'+escapeHtml(o.reviewNote||"")+'" placeholder="Evidência observada"></label></div>':"";
+   return '<tr data-order="'+escapeHtml(o.order)+'" class="'+(checked?'report-change report-tr-change':'report-other')+'"><td><strong>'+escapeHtml(o.order)+'</strong></td>'+
+    '<td class="description">'+escapeHtml(o.description)+'</td>'+
+    '<td>'+dateBR(o.dateBase)+'</td><td>'+dateBR(o.faultEnd)+'</td><td>'+dateBR(o.entry)+'</td>'+
+    '<td>'+money(o.costReal)+'</td>'+
+    '<td><span class="report-pill'+(checked?'':' review')+'">'+(checked?'Conta como troca':'Não conta como troca')+'</span>'+
+     '<small class="report-evidence">'+escapeHtml(o.materialEvidence||o.evidence)+
+     (o.supportingOrders?' · OS associada: '+escapeHtml(o.supportingOrders):'')+
+     (o.isChange&&o.eventDateSource?' · Data: '+escapeHtml(o.eventDateSource):'')+
+     ' · '+escapeHtml(o.reviewStatus||'Sugestão automática')+'</small></td>'+
+    '<td>'+choice+'</td><td><details><summary>Materiais ('+o.materialCount+')</summary><div class="report-materials">'+materialContent+'</div></details></td></tr>';
+  }).join('');
+  const table='<div class="report-table-scroller"><table><thead><tr><th>Ordem SAP</th><th>Descrição da OS</th><th>Data-base</th><th>Fim da avaria</th><th>Entrada</th><th>Custo total da OS*</th><th>Classificação</th><th>Revisão do analista</th><th>Detalhes</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+  return '<section class="report-machine" data-asset="'+escapeHtml(m.id)+'" data-search="'+escapeHtml([m.tag,m.family,m.model,m.asset,m.equipment].join(' ').toLowerCase())+'">'+
+   '<header class="report-machine-header"><div><div class="report-type">'+escapeHtml(m.family)+' · '+escapeHtml(m.model)+'</div>'+
+   '<div class="report-tag">'+escapeHtml(m.tag||m.equipment||m.asset)+'</div>'+
+   '<div class="report-name">'+escapeHtml(m.asset)+'</div></div>'+
+   '<div class="report-sub">Início de operação aproximado: <strong>'+escapeHtml(start)+'</strong><div>'+escapeHtml(source)+'</div></div></header>'+
+   '<div class="report-kpis"><div class="report-kpi"><div class="value">'+(m.days==null?'—':days(m.days)+' dias')+'</div><div class="label">'+escapeHtml(m.daysKind)+'</div></div>'+
+   '<div class="report-kpi"><div class="value">'+m.changeOrders+'</div><div class="label">Ordens marcadas como troca ('+m.trackedSides+' eventos por lado identificado)</div></div></div>'+
+   '<div class="report-note">Equipamento SAP: '+escapeHtml(m.equipment||'não localizado')+' · '+m.intervalCount+' intervalo(s) entre trocas consecutivas'+
+   (m.firstCount?' · '+m.firstCount+' primeira(s) troca(s) estimada(s)':'')+'</div>'+
+   (m.noChangeMessage?'<div class="report-nochange">'+escapeHtml(m.noChangeMessage)+'</div>':'')+
+   '<div class="report-section-head">Histórico de ordens e custos</div>'+
+   (m.orders.length?table:'<div class="report-empty">Sem ordens associadas na base analisada.</div>')+
+   '<footer class="report-footer">*Custo total registrado na ordem, não necessariamente custo exclusivo do material rodante. Material MB24 é reserva, não comprovação de consumo.</footer></section>';
+ }).join('');
+ return head+html+'</div></div>';
+}
+
+
+/* Executada exclusivamente no HTML privado exportado; não persiste dados no navegador. */
+function offlineReviewRuntime(){
+ "use strict";
+ const initial=JSON.parse(document.getElementById("report-data").textContent);
+ let decisions=importReviewFile(JSON.parse(document.getElementById("review-data").textContent));
+ const report=document.getElementById("report");
+ const search=document.getElementById("find");
+ const other=document.getElementById("other");
+ const counter=document.getElementById("decision-count");
+ function download(name,content,type){
+  const blob=new Blob([content],{type:type||"application/octet-stream"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2500);
+ }
+ function filter(){
+  const q=search.value.toLowerCase().trim();
+  report.querySelectorAll(".report-machine").forEach(el=>{
+   el.style.display=!q||el.dataset.search.includes(q)?"":"none";
+  });
+ }
+ function redraw(){
+  const data=recalculateReviewedDashboard(initial,decisions);
+  report.innerHTML=renderDashboardCards(data,{includeOther:other.checked,editable:true});
+  filter();
+  const edits=Object.values(decisions).filter(x=>typeof x.selected==="boolean").length;
+  const selected=data.machines.filter(x=>x.selected!==false).reduce((n,m)=>n+m.changeOrders,0);
+  counter.textContent=edits+" decisões manuais · "+selected+" OS marcadas como troca";
+ }
+ report.addEventListener("change",event=>{
+  const element=event.target;
+  const field=element.matches("[data-review-select]")?"selected":
+    element.matches("[data-review-side]")?"side":
+    element.matches("[data-review-date]")?"date":
+    element.matches("[data-review-note]")?"note":"";
+  if(!field)return;
+  const card=element.closest(".report-machine");
+  const row=element.closest("tr[data-order]");
+  if(!card||!row)return;
+  const id=reviewOrderKey(card.dataset.asset,row.dataset.order);
+  const current={...(decisions[id]||{})};
+  current[field]=field==="selected"?element.checked:element.value;
+  decisions[id]=current;
+  redraw();
+ });
+ search.addEventListener("input",filter);
+ other.addEventListener("change",redraw);
+ document.getElementById("print").addEventListener("click",()=>window.print());
+ document.getElementById("save-decisions").addEventListener("click",()=>{
+  download("revisao_ordens_rodante.json",JSON.stringify(exportReviewFile(decisions),null,2),"application/json");
+ });
+ document.getElementById("load-decisions").addEventListener("click",()=>{
+  document.getElementById("review-file").click();
+ });
+ document.getElementById("review-file").addEventListener("change",async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{decisions={...decisions,...importReviewFile(JSON.parse(await file.text()))};redraw();}
+  catch(e){alert("Arquivo de revisão inválido: "+e.message);}
+  event.target.value="";
+ });
+ document.getElementById("save-reviewed").addEventListener("click",()=>{
+  const html=generateStandaloneDashboard(initial,{includeOther:other.checked,reviews:decisions});
+  download("dashboard_rodante_revisado.html",html,"text/html;charset=utf-8");
+ });
+ redraw();
+}
+
+/* Gera documento privado inteiramente funcional sem bibliotecas externas. */
+function generateStandaloneDashboard(data,{includeOther=true,reviews={}}={}){
+ const choices=normalizeReviewDecisions(reviews);
+ const reviewed=recalculateReviewedDashboard(data,choices);
+ const safeJSON=value=>JSON.stringify(value).replace(/</g,"\\u003c")
+   .replace(/>/g,"\\u003e").replace(/&/g,"\\u0026")
+   .replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029");
+ const title=escapeHtml(data.title||"Ciclo de Vida — Material Rodante");
+ const helperSource=[
+  "const toText="+toText.toString()+";",
+  "const escapeHtml="+escapeHtml.toString()+";",
+  "const dateBR="+dateBR.toString()+";",
+  "const money="+money.toString()+";",
+  "const days="+days.toString()+";",
+  "const median="+median.toString()+";",
+  "const DASHBOARD_STYLE="+JSON.stringify(DASHBOARD_STYLE)+";",
+  reviewOrderKey.toString(),normalizeReviewDecisions.toString(),
+  exportReviewFile.toString(),importReviewFile.toString(),isoToDay.toString(),
+  recalculateReviewedDashboard.toString(),renderDashboardCards.toString(),
+  generateStandaloneDashboard.toString(),offlineReviewRuntime.toString(),
+  "offlineReviewRuntime();"
+ ].join("\n");
+ const safeHelpers=helperSource.replace(/<\/script/gi,"<\\/script");
+ const css="body{margin:0;background:#eff4f6;font:14px Segoe UI,Arial,sans-serif;color:#173042}"+
+ ".shell{max-width:1550px;margin:auto;padding:22px}"+
+ ".mast{background:#073d51;color:#fff;padding:26px 24px;border-bottom:5px solid #c3942c}"+
+ ".mast-inner{max-width:1550px;margin:auto}"+
+ ".mast h1{font-size:clamp(23px,3vw,32px);margin:4px 0 10px}"+
+ ".mast p{color:#c7dce3;margin:0}"+
+ ".controls{background:#fff;border:1px solid #d6e0e5;padding:14px;border-radius:14px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}"+
+ ".controls input[type=text]{padding:11px;border:1px solid #cbd9de;border-radius:8px;min-width:180px;flex:1}"+
+ ".controls button{background:#005471;border:0;border-radius:8px;color:#fff;padding:10px 14px;cursor:pointer;font-weight:750}"+
+ ".controls button.alt{background:#e4edf0;color:#214b5c}"+
+ ".disclaimer{color:#627784;font-size:12px;margin:10px 0 20px}"+
+ DASHBOARD_STYLE+
+ "@media print{.mast{background:white!important;color:black!important}.mast p{color:black}.controls{display:none!important}.shell{padding:0}.report-app .report-edit{display:none!important}.report-app .report-machine{break-inside:avoid}body{background:white}}";
+ return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">'+
+ '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+ '<meta name="referrer" content="no-referrer"><title>'+title+'</title><style>'+css+'</style></head><body>'+
+ '<header class="mast"><div class="mast-inner"><small>ENGENHARIA DE MANUTENÇÃO · REVISÃO TÉCNICA</small>'+
+ '<h1>'+title+'</h1><p>Relatório revisável offline · '+reviewed.machines.filter(m=>m.selected!==false).length+
+ ' equipamentos selecionados</p></div></header>'+
+ '<main class="shell"><div class="controls">'+
+ '<input type="text" id="find" placeholder="Buscar equipamento, TAG ou modelo">'+
+ '<label><input type="checkbox" id="other"'+(includeOther?' checked':'')+'> Mostrar todas as OS</label>'+
+ '<button id="save-decisions">Exportar decisões JSON</button>'+
+ '<button id="load-decisions" class="alt">Importar decisões</button>'+
+ '<input id="review-file" type="file" accept=".json" style="display:none">'+
+ '<button id="save-reviewed">Exportar HTML revisado</button>'+
+ '<button id="print" class="alt">Imprimir / PDF</button>'+
+ '<small id="decision-count" aria-live="polite"></small></div>'+
+ '<p class="disclaimer">'+escapeHtml(data.disclaimer)+
+ ' A revisão altera os KPIs locais e não modifica registros SAP. Salve HTML ou JSON antes de fechar.</p>'+
+ '<div id="report">'+renderDashboardCards(reviewed,{includeOther,editable:true})+'</div></main>'+
+ '<script id="report-data" type="application/json">'+safeJSON(data)+'</script>'+
+ '<script id="review-data" type="application/json">'+safeJSON(exportReviewFile(choices))+'</script>'+
+ '<script>'+safeHelpers+'</script></body></html>';
+}
+
+return {DASHBOARD_STYLE,buildDashboardData,renderDashboardCards,generateStandaloneDashboard,recalculateReviewedDashboard,reviewOrderKey,exportReviewFile,importReviewFile,normalizeReviewDecisions};
+})();
+const {DASHBOARD_STYLE,buildDashboardData,renderDashboardCards,generateStandaloneDashboard,recalculateReviewedDashboard,reviewOrderKey,exportReviewFile,importReviewFile,normalizeReviewDecisions}=DashboardModule;
+
+const state={bases:Object.fromEntries(ROLES.map(r=>[r,[]])),loaded:[],model:null,report:null,lifecycle:null,dashboardExcluded:new Set(),dashboardCore:null,dashboardCacheKey:"",dataVersion:0,dashboardReviews:{}};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function log(v){$("log").textContent=String(new Date().toLocaleTimeString("pt-BR"))+"  "+v+"\n"+$("log").textContent.slice(0,5500);}
+function num(v){return Number(v||0).toLocaleString("pt-BR");}
+function fmtDays(v){return Number.isFinite(v)?v.toLocaleString("pt-BR",{maximumFractionDigits:1})+" dias":"—";}
+function table(id,heads,rows,limit=150) {
+ const out=["<thead><tr>"+heads.map(h=>"<th>"+esc(h)+"</th>").join("")+"</tr></thead><tbody>"];
+ for(const row of rows.slice(0,limit))out.push("<tr>"+heads.map((_,i)=>"<td title='"+esc(row[i])+"'>"+esc(row[i])+"</td>").join("")+"</tr>");
+ if(!rows.length)out.push("<tr><td colspan='"+heads.length+"'>Nenhum registro disponível com os filtros atuais.</td></tr>");
+ $(id).innerHTML=out.join("")+"</tbody>";
+}
+function metrics(id,items) {
+ $(id).innerHTML=items.map(x=>"<div class='stat'><b>"+esc(x[0])+"</b><span>"+esc(x[1])+"</span></div>").join("");
+}
+function rebuild(){
+ state.model=createModel(state.bases);
+ state.dataVersion++;
+ if($("globalSessionInfo"))$("globalSessionInfo").textContent=ROLES.reduce((n,r)=>n+state.bases[r].length,0).toLocaleString("pt-BR")+" linhas carregadas · Todas as abas";
+ state.dashboardCore=null;
+ state.dashboardCacheKey="";
+ renderAll();
+ if($("dashboard").classList.contains("active"))renderDashboard();
+}
+function csvRows(content){
+ const d=content.replace(/^\ufeff/,"");
+ const firstLine=d.split(/\r?\n/,1)[0];
+ const sep=(firstLine.match(/;/g)||[]).length>(firstLine.match(/,/g)||[]).length?";":",";
+ const rows=[];let row=[],value="",quote=false;
+ for(let i=0;i<d.length;i++){
+  const c=d[i];
+  if(c==='"'){if(quote&&d[i+1]==='"'){value+='"';i++;}else quote=!quote;}
+  else if(c===sep&&!quote){row.push(value);value="";}
+  else if((c==="\n"||c==="\r")&&!quote){if(c==="\r"&&d[i+1]==="\n")i++;
+    row.push(value);if(row.some(x=>x!==""))rows.push(row);row=[];value="";}
+  else value+=c;
+ }
+ if(value||row.length){row.push(value);rows.push(row);}
+ const headers=rows.shift()||[];
+ return rows.map(r=>Object.fromEntries(headers.map((h,j)=>[h,r[j]??""])));
+}
+async function readSource(file,forced){
+ let datasets=[];
+ if(/\.csv$|\.tsv$/i.test(file.name)){
+  let source=await file.text();
+  if(/\.tsv$/i.test(file.name))source=source.replace(/\t/g,";");
+  const rows=csvRows(source);
+  datasets=[{sheet:"CSV",rows}];
+ } else {
+  if(!globalThis.XLSX)throw new Error("Leitor XLSX indisponível. Verifique o acesso ao CDN ou exporte CSV.");
+  const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
+  datasets=workbook.SheetNames.map(sheet=>({sheet,rows:XLSX.utils.sheet_to_json(workbook.Sheets[sheet],{raw:true,defval:""})}));
+ }
+ const byRole=new Map();
+ for(const item of datasets) {
+  if(!item.rows.length)continue;
+  const declared=item.rows[0]?.__SAP_ROLE;
+  const role=forced!=="auto"?forced:ROLES.includes(declared)?declared:detectRole(Object.keys(item.rows[0]));
+  if(!role)continue;
+  if(!byRole.has(role)||byRole.get(role).rows.length<item.rows.length)byRole.set(role,{...item,role});
+ }
+ if(!byRole.size)throw new Error("Não identifiquei colunas SAP compatíveis em "+file.name+". Escolha o tipo manualmente ou confira o cabeçalho.");
+ return [...byRole.values()].map(item=>({...item,file:file.name}));
+}
+async function importFiles(input,role="auto"){
+ const files=[...$(input).files];
+ if(!files.length){log("Selecione ao menos um arquivo.");return;}
+ for(const file of files)try{
+  const payloads=await readSource(file,role);
+  for(const p of payloads){
+   state.bases[p.role].push(...p.rows);
+   state.loaded.push({file:p.file,sheet:p.sheet,role:p.role,rows:p.rows.length});
+   log("Lido: "+p.role+" / "+p.rows.length+" linhas / "+file.name+" / "+p.sheet);
+  }
+ }catch(e){log("ERRO "+file.name+": "+(e.message||e));}
+ $(input).value="";
+ rebuild();
+}
+function downloadSheets(name,sheets){
+ if(!sheets.length)return log("Não há dados para exportar.");
+ if(globalThis.XLSX){
+  const book=XLSX.utils.book_new();
+  for(const s of sheets){const ws=XLSX.utils.json_to_sheet(s.rows.length?s.rows:[{"Aviso":"Nenhum dado disponível"}]);
+   XLSX.utils.book_append_sheet(book,ws,s.name.slice(0,31));}
+  XLSX.writeFile(book,name+".xlsx"); log("Arquivo exportado localmente: "+name+".xlsx");
+ }else{
+  const s=sheets[0],cols=[...new Set(s.rows.flatMap(r=>Object.keys(r)))];
+  const quote=v=>'"'+String(v??"").replaceAll('"','""')+'"';
+  const csv=[cols.map(quote).join(";"),...s.rows.map(r=>cols.map(c=>quote(r[c])).join(";"))].join("\r\n");
+  const blob=new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"});
+  const url=URL.createObjectURL(blob);const a=document.createElement("a");
+  a.href=url;a.download=name+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }
+}
+function renderCatalog(){
+ const m=state.model;
+ metrics("datasetMetrics",[
+  [num(m.counts.equipment),"Equipamentos"],[num(m.counts.locations),"Locais técnicos"],
+  [num(m.counts.orders),"Ordens IW39"],[num(m.counts.notes),"Notas IW29"],
+  [num(m.dictionaries.length),"Entradas no dicionário"]
+ ]);
+ const dimensions=[...new Set(m.dictionaries.map(x=>x.dimension))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ const current=$("filterDictionary").value;
+ $("filterDictionary").innerHTML='<option value="">Todos os campos</option>'+dimensions.map(x=>"<option value='"+esc(x)+"'>"+esc(x)+"</option>").join("");
+ $("filterDictionary").value=dimensions.includes(current)?current:"";
+ const term=key($("searchDictionary").value),cat=$("filterDictionary").value;
+ const result=m.dictionaries.filter(x=>(!cat||x.dimension===cat)&&(!term||key(x.dimension+" "+x.code+" "+x.description+" "+x.sources).includes(term)));
+ $("dictCount").textContent=num(result.length)+" registros do dicionário; exibindo até 180.";
+ table("dictionaryTable",["Domínio","Código / chave","Denominação","Ocorrências","Origem"],result.map(x=>[x.dimension,x.code,x.description,x.count,x.sources]),180);
+ $("loadedFiles").innerHTML=state.loaded.length?state.loaded.map(f=>"<div class='pill' style='margin:4px 0'><strong>"+esc(f.role)+"</strong> · "+num(f.rows)+" linhas · "+esc(f.file)+" / "+esc(f.sheet)+"</div>").join(""):"Nenhum arquivo carregado.";
+}
+function renderMaterials(){
+ const m=state.model;const list=exportMaterials(m);
+ metrics("materialMetrics",[
+  [num(m.counts.reservations),"Linhas MB24"],[num(list.length),"Materiais distintos"],
+  [num(new Set(m.norm.reservations.map(x=>x.order).filter(Boolean)).size),"Ordens referenciadas"],
+  [num(m.norm.reservations.filter(x=>!x.order).length),"Sem número de ordem"],
+  [num(m.norm.reservations.filter(x=>!x.material).length),"Linhas sem código SAP"]
+ ]);
+ const term=key($("searchMaterials").value);
+ const filtered=list.filter(x=>!term||key(x.Material+" "+x.Descrição).includes(term));
+ table("materialsTable",["Material","Descrição da reserva","UM","Sem cadastro","Linhas","Ordens","Quantidade requerida"],filtered.map(x=>[x.Material,x.Descrição,x.UM,x["Sem cadastro"],x["Linhas MB24"],x["Ordens distintas"],x["Quantidade solicitada (por unidade)"]]),180);
+}
+function renderHistory(){
+ const m=state.model;
+ const withEquip=m.orders.filter(o=>o.identity.level==="equipment").length;
+ metrics("historyMetrics",[
+  [num(m.orders.length),"Ordens distintas"],[num(m.orders.filter(o=>o.notes.length).length),"Ordens com notas"],[num(m.orders.filter(o=>o.reserves.length).length),"Ordens com reservas"],[num(withEquip),"Ordens com equipamento conciliado"],[num(m.orphans.notes),"Notas sem ordem informada"]
+ ]);
+ const term=key($("searchOrders").value);
+ const filtered=m.orders.filter(x=>!term||key(x.id+" "+x.description+" "+x.identity.label+" "+x.fl+" "+x.materialCodes.join(" ")).includes(term));
+ table("ordersTable",["OS","Objeto resolvido","Texto breve","Sistema","Usuário","Prioridade","Atividade","Reservas","Identidade"],filtered.map(x=>[
+  x.id,x.identity.label,x.description,x.sys,x.usr,x.priorityText||x.priority,x.activity,x.materialCount,x.identity.method+" ("+x.identity.confidence+")"
+ ]),120);
+ renderRodante();
+}
+function fmtCost(v){return Number(v||0).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function renderRodante(){
+ const m=state.model,allowProxy=$("allowProxy").checked;
+ const component=$("componentFilter").value,assetPrefix=$("assetFilter").value;
+ const completionStatuses=$("closingStatuses").value.split(/[\s,;]+/).filter(Boolean);
+ const cancellationStatuses=$("cancelStatuses").value.split(/[\s,;]+/).filter(Boolean);
+ const allowWeak=$("allowWeak").checked;
+ const r=analyzeRodante(m,{allowProxy,allowWeak,component,assetPrefix,completionStatuses,cancellationStatuses});
+ state.report=r;
+ metrics("rodanteMetrics",[
+  [num(r.candidates.length),"Ordens relacionadas"],[num(r.eligible.length),"Candidatas a substituição"],
+  [num(r.audit.length),"Eventos datados e agrupados"],[num(r.intervals.length),"Intervalos comparáveis"],
+  [fmtDays(r.meanDays),"Intervalo médio estimado"]
+ ]);
+ $("rodanteWarning").textContent=(allowProxy
+   ?"CRONOLOGIA EXPLORATÓRIA: utiliza Data-base de início prioritariamente; na ausência dela, Fim da avaria e então Data de Entrada. Isso não equivale à data real de execução."
+   :"MODO DATA REAL: sem data de execução preenchida, não será calculado intervalo. As tabelas financeiras continuam disponíveis.")
+  +" Evidências insuficientes: "+num(r.excludedWeak)+". Ordens sem lado: "+num(r.missingSide)+". Datas futuras: "+num(r.futureDated)+". Sem reserva nesta MB24: "+num(r.withoutReservation)+"."
+  +(r.mixingComponents?" Não misturamos médias de componentes diferentes.":"");
+ const maxMean=Math.max(1,...r.summary.map(x=>x.meanDays));
+ $("lifeChart").innerHTML=r.summary.length?r.summary.slice(0,16).map(x=>"<div style=\"display:grid;grid-template-columns:minmax(150px,1fr) 2fr auto;gap:12px;align-items:center;margin:9px 0\"><span class=\"muted\">"+esc(x.asset)+" · "+esc(x.side)+"</span><div class=\"bar\"><i style=\"width:"+Math.round(100*x.meanDays/maxMean)+"%\"></i></div><strong>"+esc(fmtDays(x.meanDays))+"</strong></div>").join(""):"<p class=\"muted\">Ainda não há pares comparáveis: confira tipo de troca, lado, status e datas de referência.</p>";
+ table("costClassTable",["Classe de intervenção","Ordens","Com custo real positivo","Custo real total*","Custo planejado total*","Mediana positiva*","OS com MB24"],r.costByClass.map(x=>[
+  x.operationClass,x.orders,x.withRealCost,fmtCost(x.totalReal),fmtCost(x.totalPlanned),
+  x.medianPositive==null?"—":fmtCost(x.medianPositive),x.withReservation
+ ]),50);
+ table("costOrderTable",["Ordem","Ativo","Classe","Texto","Data-base","Fim avaria","Entrada","Referência","Status","Custo real*","Custo plan.*","Itens MB24","Evidência"],r.financialOrders.slice().sort((a,b)=>b.costReal-a.costReal).map(x=>[
+  x.order,x.asset,x.operationClass,x.description,x.dateBase,x.faultEnd,x.entry,
+  x.referenceSource+" "+x.reference,x.status,fmtCost(x.costReal),fmtCost(x.costPlanned),
+  x.reserveLines,x.evidence
+ ]),220);
+ table("materialsOrderTable",["Ordem","Ativo","Classe","Material","Descrição","UM","Qtd. necessária","Qtd. registro","Eliminado","Registro final"],r.materialsByOrder.map(x=>[
+  x.order,x.asset,x.operationClass,x.code,x.description,x.unit,x.required,x.registered,x.deleted,x.finalFlag
+ ]),200);
+ $("materialOrderCount").textContent=num(r.materialsByOrder.length)+" linhas da MB24 relacionadas a ordens filtradas; exibindo até 200. *Valores monetários na moeda da exportação SAP (não validada pelo programa).";
+ table("firstLifeTable",["Ativo","Lado","Base do cálculo","Data inicial","Primeira troca observada","Dias estimados","Trocas observadas","OS","Evidência"],r.initialLifeEstimates.map(x=>[
+  x.asset,x.side,x.originSource,x.originDate,x.firstDate,x.elapsedDays,x.observedReplacements,x.orders,x.evidence
+ ]),200);
+ table("intervalTable",["Ativo","Componente","Lado","Pares","Média estimada","Mediana","Mínimo","Máximo"],r.summary.map(x=>[
+  x.asset,x.component,x.side,x.intervals,fmtDays(x.meanDays),fmtDays(x.medianDays),fmtDays(x.minDays),fmtDays(x.maxDays)
+ ]),150);
+ $("intervalCount").textContent="Intervalos entre duas datas de referência de ordens candidatas a substituição do mesmo ativo, lado e componente: "+num(r.intervals.length)+". Agrupamento provisório de ordens próximas: "+num(r.clustered)+".";
+ table("eventsTable",["Ativo","Componente","Lado","Data referência","Fonte","Ordens","Custo real total*"],r.audit.map(x=>[
+  x.asset,x.component,x.side,x.date,x.dateSource,x.orders,fmtCost(x.realCost)
+ ]),180);
+ table("candidatesTable",["Ordem","Ativo","Classe","Componente","Lado","Texto","Data-base","Fim avaria","Entrada","Custo real*","Status","Evidência","Itens MB24"],r.candidates.map(o=>[
+  o.id,o.identity.label,o.analysis.operationClass,o.analysis.component,o.analysis.side,o.description,
+  o.analysis.dateBase,o.analysis.faultEnd,o.analysis.entry,fmtCost(o.analysis.costReal),
+  o.sys,o.analysis.evidence,o.reserves.length
+ ]),200);
+}
+function lifecycleOptions(){
+ const asOf=$("lifeAsOf").value||isoDate(new Date());
+ const completionStatuses=$("closingStatuses").value.split(/[\s,;]+/).filter(Boolean);
+ const cancellationStatuses=$("cancelStatuses").value.split(/[\s,;]+/).filter(Boolean);
+ return {allowWeak:$("lifeAllowWeak").checked,assetFilter:$("lifeAssetFilter").value,
+   asOf,completionStatuses,cancellationStatuses};
+}
+function renderLifecycle(){
+ const r=analyzeLifecycle(state.model,lifecycleOptions());
+ state.lifecycle=r;
+ const n=r.metrics;
+ metrics("lifeMetrics",[
+  [num(n.trackedEquipment),"Equipamentos elegíveis"],
+  [num(n.ordersAudited),"Ordens de rodante auditadas"],
+  [num(n.approvedOrders),"OS de troca aceitas"],
+  [num(n.firstEstimates),"Primeiras vidas estimadas"],
+  [num(n.closedIntervals),"Intervalos entre trocas"]
+ ]);
+ $("lifeInfo").textContent="O relatório registra o número exato da OS e todos os materiais reservados. "+
+ "Uma ordem pode substituir os dois lados: são duas esteiras, mas UMA ordem e UM custo. "+
+ "Datas-base não são datas de execução; primeira vida desde aquisição é apenas uma aproximação. "+
+ "OS de componente parcial permanecem na auditoria, mas não entram na vida da esteira completa.";
+ table("lifeEquipmentTable",["Equipamento SAP","Descrição","Família","Aquisição","Em serviço",
+   "OS aceitas","Lados observados","Pares","Média de pares (dias)","Primeiras vidas","OS candidatas","OS aceitas"],r.equipmentSummary.map(x=>[
+   x.equipment,x.asset,x.family,x.acquisition,x.commissioning,x.acceptedOrders,
+   x.observedSides,x.subsequentIntervals,x.meanDays,x.firstLifeEstimates,
+   x.candidateOrders,x.acceptedOrderNumbers
+ ]),900);
+ table("lifeInferredEventsTable",["Equipamento SAP","Ativo","OS principal","OS de apoio",
+   "Data do evento","Fonte da data","Lado","Assinatura de materiais",
+   "Custo real da OS","Custo relativo à mediana*","Dias desde origem*"],r.equipmentEvents.map(x=>[
+   x.equipment,x.asset,x.order,x.relatedOrders,x.date,x.dateSource,x.side,
+   x.materialFamilies+" — "+x.materialEvidence,fmtCost(x.costReal),
+   x.costRatio==null?"—":x.costRatio.toLocaleString("pt-BR",{maximumFractionDigits:1})+"×",
+   x.firstElapsedDays??""
+ ]),500);
+ table("lifeCyclesTable",["Equipamento SAP","Ativo","Lado","Sequência","Tipo",
+   "OS EXATA","OS anterior","OS agrupadas","Data inicial","Data da troca","Dias",
+   "Origem inicial","Fonte da data","Evidência","Custo OS (não duplicar)","Materiais"],r.cycles.map(x=>[
+   x.equipment,x.asset,x.side,x.sequence,x.cycleType,x.order,x.previousOrder,
+   x.groupedOrders,x.begin,x.end,x.days,x.initialSource,x.referenceSource,
+   x.confidence,fmtCost(x.costOfOrders),x.partNumbers
+ ]),650);
+ table("lifeAuditTable",["Equipamento","Ativo","OS exata","Descrição",
+   "Classe","Lado","Status","Evidência","Elegível","Justificativa","Assinatura de materiais","OS apoio",
+   "Data-base","Fim avaria","Entrada","Custo real","Reservas"],r.audit.map(x=>[
+   x.equipment,x.asset,x.order,x.description,x.operationClass,x.side,x.status,
+   x.evidence,x.accepted,x.reason,x.materialEvidence,x.supportingOrders,x.dateBase,x.faultEnd,x.entry,fmtCost(x.costReal),x.reservedMaterials
+ ]),600);
+ table("lifeMaterialsTable",["OS exata","Ativo","Lado","Reserva","Código","Descrição",
+   "Qtd.","UM","Eliminado","Registro final"],r.materialDetails.map(x=>[
+   x.order,x.asset,x.side,x.reservation,x.material,x.description,x.required,x.unit,x.deleted,x.finalFlag
+ ]),600);
+ table("lifeOpenTable",["Ativo","Lado","Última OS","Data-base","Corte","Dias observados (censurados)"],
+   r.openCycles.map(x=>[x.asset,x.side,x.lastOrder,x.lastDate,x.asOf,x.elapsedDays]),600);
+}
+function renderAll(){renderCatalog();renderMaterials();renderHistory();renderLifecycle();}
+
+
+function getDashboardBase(){
+ const status=[$("closingStatuses").value,$("cancelStatuses").value].join("|");
+ const cutoff=$("lifeAsOf").value||isoDate(new Date());
+ const cacheKey=state.dataVersion+"|"+cutoff+"|"+status+"|"+$("dashAllowWeak").checked;
+ if(cacheKey!==state.dashboardCacheKey||!state.dashboardCore){
+   state.dashboardCore=analyzeLifecycle(state.model,{
+     assetFilter:"",allowWeak:$("dashAllowWeak").checked,asOf:cutoff,
+     completionStatuses:$("closingStatuses").value.split(/[\s,;]+/).filter(Boolean),
+     cancellationStatuses:$("cancelStatuses").value.split(/[\s,;]+/).filter(Boolean)
+   });
+   state.dashboardCacheKey=cacheKey;
+ }
+ return state.dashboardCore;
+}
+function dashboardFilterMachines(){
+ const base=state.dashboardPayload?.machines||[];
+ const search=key($("dashSearch").value);
+ const family=$("dashFamily").value;
+ return base.filter(m=>(!family||m.family===family)&&
+   (!search||key(m.tag+" "+m.asset+" "+m.model+" "+m.equipment).includes(search)));
+}
+function renderDashboardSelections(){
+ const items=dashboardFilterMachines();
+ const all=state.dashboardPayload?.machines||[];
+ const selected=all.filter(m=>m.selected!==false);
+ $("dashSelectionCount").textContent=num(selected.length)+" de "+num(all.length)+" equipamentos incluídos. "+
+  num(items.length)+" equipamentos visíveis nos filtros.";
+ $("dashSelectionList").innerHTML=items.map(m=>
+  '<label class="dash-machine-choice"><input type="checkbox" data-dash-equipment="'+esc(m.id)+'"'+
+  (m.selected?' checked':'')+'><span><b>'+esc(m.tag||m.equipment||m.asset)+'</b>'+
+  esc(m.model)+' · '+esc(m.family)+'<small>'+esc(m.asset)+'</small>'+
+  '<small>'+m.changeOrders+' OS candidata(s) de substituição</small></span></label>'
+ ).join("")||'<p class="muted">Nenhum equipamento corresponde à busca.</p>';
+}
+function renderDashboard(){
+ const base=getDashboardBase();
+ const payload=recalculateReviewedDashboard(buildDashboardData(base,{excluded:[...state.dashboardExcluded]}),state.dashboardReviews);
+ state.dashboardPayload=payload;
+ const families=[...new Set(payload.machines.map(m=>m.family))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ const previous=$("dashFamily").value;
+ $("dashFamily").innerHTML='<option value="">Todas as famílias</option>'+families.map(f=>
+  '<option value="'+esc(f)+'">'+esc(f)+'</option>').join("");
+ $("dashFamily").value=families.includes(previous)?previous:"";
+ renderDashboardSelections();
+ const selected=payload.machines.filter(m=>m.selected!==false);
+ const orderSet=new Set();
+ const daysSelected=[];
+ for(const m of selected){
+   for(const o of m.orders)if(o.isChange)orderSet.add(m.id+"|"+o.order);
+   if(m.days!==null&&m.days!==undefined)daysSelected.push(m.days);
+ }
+ metrics("dashStats",[
+  [num(selected.length),"Equipamentos selecionados"],
+  [num(orderSet.size),"Ordens de substituição candidatas"],
+  [num(selected.filter(m=>m.intervalCount>0).length),"Máquinas com intervalos sucessivos"],
+  [num(selected.filter(m=>m.firstCount>0).length),"Máquinas com primeira troca estimada"],
+  [num(selected.filter(m=>m.orders.some(o=>o.materialCount>0)).length),"Máquinas com reservas na base"]
+ ]);
+ $("dashPreviewCount").textContent=num(selected.length)+" máquina(s) no relatório";
+ $("dashPreview").innerHTML='<style>'+DASHBOARD_STYLE+'</style>'+
+  renderDashboardCards(payload,{includeOther:$("dashShowOther").checked,editable:true});
+ if(!selected.length)$("dashPreview").innerHTML='<p class="notice">Selecione pelo menos um equipamento para gerar o dashboard.</p>';
+}
+function setDashboardVisible(checked){
+ const ids=dashboardFilterMachines().map(m=>m.id);
+ for(const id of ids)if(checked)state.dashboardExcluded.delete(id);
+  else state.dashboardExcluded.add(id);
+ renderDashboard();
+}
+function exportDashboardHTML(){
+ const payload=state.dashboardPayload||buildDashboardData(getDashboardBase());
+ const selected={...payload,machines:payload.machines.filter(m=>m.selected!==false)};
+ if(!selected.machines.length)return log("Selecione pelo menos um equipamento antes de exportar.");
+ const html=generateStandaloneDashboard(selected,{includeOther:$("dashShowOther").checked,reviews:state.dashboardReviews});
+ localDownload("dashboard_rodante_"+new Date().toISOString().slice(0,10)+".html",html,"text/html;charset=utf-8");
+ log("Dashboard privado exportado com "+selected.machines.length+" equipamentos. Guardar em ambiente autorizado.");
+}
+function localDownload(name,content,mime){
+ const blob=content instanceof Blob?content:new Blob([content],{type:mime});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download=name;
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+function sessionSettings(){
+ return {dashboardReviews:normalizeReviewDecisions(state.dashboardReviews),dashboardExcluded:[...state.dashboardExcluded],dashboardShowOther:$("dashShowOther").checked,dashboardAllowWeak:$("dashAllowWeak").checked,
+  lifeAsOf:$("lifeAsOf").value,lifeAllowWeak:$("lifeAllowWeak").checked,
+   lifeAssetFilter:$("lifeAssetFilter").value,
+   allowWeak:$("allowWeak").checked,allowProxy:$("allowProxy").checked,
+   componentFilter:$("componentFilter").value,assetFilter:$("assetFilter").value,
+   closingStatuses:$("closingStatuses").value,cancelStatuses:$("cancelStatuses").value};
+}
+function restoreSettings(s){
+ state.dashboardReviews=normalizeReviewDecisions(s.dashboardReviews);
+ state.dashboardExcluded=new Set(Array.isArray(s.dashboardExcluded)?s.dashboardExcluded.map(String):[]);
+ if(s.dashboardShowOther!=null)$("dashShowOther").checked=Boolean(s.dashboardShowOther);
+ if(s.dashboardAllowWeak!=null)$("dashAllowWeak").checked=Boolean(s.dashboardAllowWeak);
+ for(const id of ["lifeAsOf","lifeAssetFilter","componentFilter","assetFilter","closingStatuses","cancelStatuses"]){
+  if(s[id]!=null)$(id).value=s[id];
+ }
+ for(const id of ["lifeAllowWeak","allowWeak","allowProxy"])if(s[id]!=null)$(id).checked=Boolean(s[id]);
+}
+function saveSessionJSON(){
+ const rowCount=ROLES.reduce((sum,role)=>sum+state.bases[role].length,0);
+ if(!rowCount)return log("Nenhuma base carregada para salvar.");
+ const data=serializeSession(state.bases,state.loaded,sessionSettings());
+ localDownload("sap_sessao_"+new Date().toISOString().slice(0,10)+".json",
+   JSON.stringify(data),"application/json;charset=utf-8");
+ log("Backup local JSON gerado: "+num(rowCount)+" linhas, incluindo dados corporativos. NÃO publicar no GitHub.");
+}
+async function saveCompressedSessionJSON(){
+ const rows=ROLES.reduce((sum,role)=>sum+state.bases[role].length,0);
+ if(!rows)return log("Sem dados para salvar.");
+ if(typeof CompressionStream==="undefined"){
+  log("Compactação GZIP indisponível: exportando JSON completo sem compactação.");
+  saveSessionJSON();return;
+ }
+ const data=serializeSession(state.bases,state.loaded,sessionSettings());
+ const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+ const compressed=await new Response(blob.stream().pipeThrough(new CompressionStream("gzip"))).blob();
+ localDownload("sap_sessao_"+new Date().toISOString().slice(0,10)+".json.gz",compressed,"application/gzip");
+ log("Backup privado compactado criado: "+num(rows)+" linhas. Não publicar online.");
+}
+async function importSessionJSON(inputId="fileSession"){
+ const file=$(inputId).files[0];
+ if(!file)return log("Selecione o JSON salvo anteriormente.");
+ try{
+   const source=/\.gz$/i.test(file.name)
+     ?await new Response(file.stream().pipeThrough(new DecompressionStream("gzip"))).text()
+     :await file.text();
+   const parsed=restoreSession(JSON.parse(source));
+   state.bases=parsed.bases;state.loaded=parsed.loaded;
+   restoreSettings(parsed.settings);rebuild();
+   log("Sessão completa restaurada de "+file.name+". Nenhum upload ao servidor.");
+ }catch(e){log("Erro ao restaurar JSON: "+(e.message||e));}
+ $(inputId).value="";
+}
+function makeEnrichedPackage(){
+ if(!globalThis.XLSX)return log("Para salvar pacote Excel, a biblioteca XLSX precisa estar carregada. Use o JSON de sessão offline.");
+ const sheets=[{name:"LEIA_ME",rows:[
+  {Info:"PACOTE LOCAL CONFIDENCIAL - NÃO PUBLICAR NA INTERNET"},
+  {Info:"Reimporte este mesmo arquivo usando 'Carregar pacote único'"},
+  {Info:"A fonte está identificada na coluna __SAP_ROLE"},
+  {Info:"Este arquivo contém todas as linhas originais e as colunas de enriquecimento"}
+ ]}];
+ const labels={equipment:"Equipamentos",locations:"Locais",orders:"Ordens_IW39",
+   notes:"Notas_IW29",reservations:"Reservas_MB24"};
+ for(const role of ROLES){
+  if(!state.bases[role].length)continue;
+  const rows=enrichRows(state.model,role).map(x=>({...x,__SAP_ROLE:role}));
+  sheets.push({name:labels[role],rows});
+ }
+ if(sheets.length===1)return log("Nenhuma base carregada.");
+ downloadSheets("sap_pacote_enriquecido",sheets);
+ log("Pacote completo exportado. A próxima análise pode começar importando apenas este Excel.");
+}
+async function importEnrichedPackage(){
+ const file=$("fileBundle").files[0];
+ if(!file)return log("Selecione o pacote enriquecido XLSX.");
+ try{
+  const results=await readSource(file,"auto");
+  const bases=Object.fromEntries(ROLES.map(role=>[role,[]]));
+  const loaded=[];
+  for(const item of results){
+    bases[item.role]=item.rows;
+    loaded.push({file:file.name,sheet:item.sheet,role:item.role,rows:item.rows.length});
+  }
+  state.bases=bases;state.loaded=loaded;rebuild();
+  log("Pacote Excel restaurado: "+results.map(r=>r.role+"="+r.rows.length).join("; ")+
+    ". Roles não incluídos permanecem vazios; sem envio ao servidor.");
+ }catch(e){log("Erro no pacote: "+(e.message||e));}
+ $("fileBundle").value="";
+}
+function saveLifeReport(){
+ const r=state.lifecycle;
+ if(!r)return log("Calcule o ciclo de vida após importar as bases.");
+ downloadSheets("sap_ciclo_vida_esteiras",[
+  {name:"Equipamentos",rows:r.equipmentSummary},
+  {name:"CiclosPorOS",rows:r.cycles},
+  {name:"EventosInferidos",rows:r.equipmentEvents},
+  {name:"AuditoriaOS",rows:r.audit},
+  {name:"MateriaisPorOS",rows:r.materialDetails},
+  {name:"CiclosEmAberto",rows:r.openCycles}
+ ]);
+}
+
+document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));
+ document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id===btn.dataset.tab));
+ if(btn.dataset.tab==="dashboard")renderDashboard();
+}));
+$("btnCatalog").onclick=()=>importFiles("filesCatalog",$("roleCatalog").value);
+$("btnMaterials").onclick=()=>importFiles("filesMaterials","reservations");
+$("btnHistory").onclick=()=>importFiles("filesHistory","auto");
+for(const id of ["searchDictionary","searchMaterials","searchOrders","assetFilter"])$(id).addEventListener("input",()=>id==="searchDictionary"?renderCatalog():id==="searchMaterials"?renderMaterials():id==="searchOrders"?renderHistory():renderRodante());
+$("filterDictionary").onchange=renderCatalog;
+$("componentFilter").onchange=renderRodante;
+$("allowProxy").onchange=renderRodante;
+$("allowWeak").onchange=renderRodante;
+$("closingStatuses").oninput=renderRodante;
+$("cancelStatuses").oninput=renderRodante;
+$("exportDictionary").onclick=()=>downloadSheets("dicionario_tecnico_sap",[{name:"Dicionarios",rows:state.model.dictionaries}]);
+$("exportEnriched").onclick=()=>{
+ const role=$("enrichRole").value;downloadSheets("sap_"+role+"_enriquecido",[{name:"DadosEnriquecidos",rows:enrichRows(state.model,role)}]);
+};
+$("exportMaterials").onclick=()=>downloadSheets("materiais_observados_mb24",[{name:"Materiais",rows:exportMaterials(state.model)}]);
+$("exportRodante").onclick=()=>{
+ const r=state.report;
+ downloadSheets("relatorio_rodante_v2",[
+  {name:"ResumoVida",rows:r.summary},{name:"Intervalos",rows:r.intervals},
+  {name:"Eventos",rows:r.audit},
+  {name:"PrimeiraVida",rows:r.initialLifeEstimates},
+  {name:"CustosPorClasse",rows:r.costByClass},
+  {name:"CustosPorOrdem",rows:r.financialOrders},
+  {name:"MateriaisPorOS",rows:r.materialsByOrder},
+  {name:"TriagemCandidatas",rows:r.candidates.map(x=>({
+   Ordem:x.id,Ativo:x.identity.label,Componente:x.analysis.component,
+   Classe:x.analysis.operationClass,Lado:x.analysis.side,Descricao:x.description,
+   Status:x.sys,Evidencia:x.analysis.evidence,DataBase:x.analysis.dateBase,
+   FimAvaria:x.analysis.faultEnd,DataEntrada:x.analysis.entry,
+   FonteReferencia:x.analysis.source,DataReferencia:x.analysis.reference,
+   CustoReal:x.analysis.costReal,CustoPlanejado:x.analysis.costPlanned,
+   QuantidadeItensMB24:x.reserves.length
+  }))}
+ ]);
+};
+$("globalExportSession").onclick=()=>saveCompressedSessionJSON();
+$("globalImportSession").onclick=()=>$("globalSessionFile").click();
+$("globalSessionFile").onchange=()=>importSessionJSON("globalSessionFile");
+$("dashExportDecisions").onclick=()=>{
+ const file=exportReviewFile(state.dashboardReviews);
+ localDownload("revisao_ordens_rodante.json",JSON.stringify(file,null,2),"application/json");
+ log("Decisões manuais exportadas: "+Object.keys(file.reviews).length+" OS revisadas.");
+};
+$("dashImportDecisions").onclick=()=>$("dashReviewFile").click();
+$("dashReviewFile").onchange=async event=>{
+ const file=event.target.files[0];if(!file)return;
+ try{
+  const decisions=importReviewFile(JSON.parse(await file.text()));
+  state.dashboardReviews={...state.dashboardReviews,...decisions};
+  renderDashboard();
+  log("Importadas "+Object.keys(decisions).length+" decisões de OS, com recálculo dos KPIs.");
+ }catch(error){log("Erro nas decisões: "+error.message);}
+ event.target.value="";
+};
+$("dashPreview").addEventListener("change",event=>{
+ const el=event.target;
+ const type=el.matches("[data-review-select]")?"selected":
+  el.matches("[data-review-side]")?"side":
+  el.matches("[data-review-date]")?"date":
+  el.matches("[data-review-note]")?"note":"";
+ if(!type)return;
+ const machine=el.closest(".report-machine");
+ const row=el.closest("tr[data-order]");
+ if(!machine||!row)return;
+ const id=reviewOrderKey(machine.dataset.asset,row.dataset.order);
+ const review={...(state.dashboardReviews[id]||{})};
+ review[type]=type==="selected"?el.checked:el.value;
+ state.dashboardReviews[id]=review;
+ renderDashboard();
+});
+$("dashExportHtml").onclick=exportDashboardHTML;
+$("dashSearch").oninput=renderDashboardSelections;
+$("dashFamily").onchange=renderDashboardSelections;
+$("dashShowOther").onchange=renderDashboard;
+$("dashAllowWeak").onchange=renderDashboard;
+$("dashIncludeVisible").onclick=()=>setDashboardVisible(true);
+$("dashExcludeVisible").onclick=()=>setDashboardVisible(false);
+$("dashSelectionList").addEventListener("change",event=>{
+ const el=event.target;
+ if(!el.matches("[data-dash-equipment]"))return;
+ const id=el.getAttribute("data-dash-equipment");
+ if(el.checked)state.dashboardExcluded.delete(id);else state.dashboardExcluded.add(id);
+ renderDashboard();
+});
+$("exportBundle").onclick=makeEnrichedPackage;
+$("exportSession").onclick=saveSessionJSON;
+$("exportSessionGzip").onclick=saveCompressedSessionJSON;
+$("importBundle").onclick=importEnrichedPackage;
+$("importSession").onclick=()=>importSessionJSON("fileSession");
+$("exportLifecycle").onclick=saveLifeReport;
+$("exportLifeQuick").onclick=saveLifeReport;
+$("lifeAllowWeak").onchange=renderLifecycle;
+$("lifeAsOf").onchange=renderLifecycle;
+$("lifeAssetFilter").oninput=renderLifecycle;
+$("resetAll").onclick=()=>{
+ if(!confirm("Apagar as bases carregadas nesta aba? Exporte um backup JSON antes de limpar."))return;
+ state.bases=Object.fromEntries(ROLES.map(r=>[r,[]]));state.loaded=[];state.dashboardExcluded.clear();state.dashboardReviews={};
+ log("Sessão de dados limpa; backup não é gerado automaticamente.");rebuild();
+};
+rebuild();
+</script>
+</body></html>
