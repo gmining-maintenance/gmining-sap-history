@@ -24,3 +24,7 @@ node_modules/
 coverage/
 .DS_Store
 Thumbs.db
+
+# Generated local dependencies (Pages build only)
+/vendor/
+/node_modules/

@@ -1,14 +1,25 @@
 {
   "name": "analise-historico-manutencao-sap",
-  "version": "0.1.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build:standalone": "node scripts/build-standalone.mjs",
     "check:standalone": "node scripts/build-standalone.mjs --check",
-    "test": "node --test tests/*.test.mjs && npm run check:standalone"
+    "test": "node --test tests/*.test.mjs && npm run check:standalone",
+    "vendor:build": "node scripts/build-vendor.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "benchmark": "node --expose-gc scripts/benchmark.mjs"
   },
   "engines": {
     "node": ">=20"
+  },
+  "devDependencies": {
+    "@duckdb/duckdb-wasm": "1.30.0",
+    "apache-arrow": "17.0.0",
+    "echarts": "5.5.0",
+    "esbuild": "0.25.5",
+    "playwright": "1.51.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   }
 }

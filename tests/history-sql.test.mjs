@@ -1,0 +1,6 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {buildWhere,matchesFilter,projection,pivotQuery} from '../src/history-sql.mjs';
+const norm=s=>String(s).toUpperCase();
+test('filters are parameterized, identifier allowlist and dates',()=>{let f={dateField:'unknown;DROP TABLE',from:'2026-01-01',to:'2026-02-01',q:"' OR 1=1 --",selected:{system:'Freios','bad;drop':'x'}};let q=buildWhere(f);assert.match(q.where,/"entry" >= \?/);assert.ok(!q.where.includes('DROP'));assert.ok(!q.where.includes('OR 1=1'));assert.deepEqual(q.params,['2026-01-01','2026-02-01','Freios',"' OR 1=1 --"]);assert.equal(matchesFilter({entry:'',system:'Freios'},f,norm),false)});
+test('projection preserves zero and null cost and exact row indices',()=>{let p=projection([{id:'001',costReal:0,costPlan:null},{id:'002',costReal:null}],norm);assert.deepEqual([...p.rid],[0,1]);assert.deepEqual(p.costReal,[0,null]);assert.deepEqual(p.costPlan,[null,null]);assert.deepEqual(p.currency,['Não informado','Não informado'])});
+test('monetary pivot groups separately by currency, validates metric and identifiers',()=>{assert.match(pivotQuery({},'system','median').sql,/GROUP BY "system", "currency"/);assert.doesNotMatch(pivotQuery({},'system','count').sql,/"currency"/);assert.throws(()=>pivotQuery({},'invalid','real'));assert.throws(()=>pivotQuery({},'system','other'))});

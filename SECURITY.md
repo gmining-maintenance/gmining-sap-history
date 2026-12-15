@@ -7,3 +7,7 @@ O HTML realiza processamento em memória depois do upload manual e não possui A
 **Atenção à cadeia de suprimento:** o leitor XLSX é carregado de CDN público. Ainda que o código próprio não envie dados, JavaScript de terceiros executado na mesma página tem acesso aos dados carregados. Para bases confidenciais, use somente após aprovação da TI, com biblioteca vendorizada/auditada, pinagem de integridade e execução preferencialmente sem rede. CSV funciona sem a biblioteca. Não colocar arquivos reais na pasta pública do GitHub Pages.
 
 Se dados reais forem versionados por engano, remover o arquivo em um novo commit **não** apaga o histórico. Interromper publicação, seguir plano corporativo de resposta, avaliar exposição e limpar histórico com procedimento formal.
+
+## v0.7
+
+O site publicado serve as bibliotecas do próprio domínio, geradas pelo build com versões diretas fixadas. A página analytics aplica CSP de mesma origem (inclusive Worker e WASM) e não utiliza extensões remotas nem SQL fornecido pelo usuário. O banco DuckDB é em memória; limpar a sessão encerra os Workers e descarta as referências. O manifesto vendor/manifest.json registra versões e SHA-256 dos arquivos gerados, não substitui auditoria independente nem bloqueio de dependências transitivas. A versão standalone precisa da pasta vendor para Excel. A aprovação de TI continua necessária para dados restritos. O script original de terceiros não é mais carregado de CDN no navegador.

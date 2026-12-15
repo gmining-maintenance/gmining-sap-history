@@ -36,13 +36,27 @@ jobs:
           node-version: "22"
       - name: Executar testes sintéticos
         run: npm test
+      - name: Instalar dependências fixadas (sem scripts de terceiros)
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Empacotar bibliotecas locais
+        run: npm run vendor:build
+      - name: Instalar Chromium para homologação sintética
+        run: npx playwright install --with-deps chromium
+      - name: Testar upload, Worker, DuckDB e privacidade no navegador
+        run: npm run test:browser
+      - name: Benchmark sintético ETL
+        run: npm run benchmark -- 10000 50000 100000
       - name: Preparar somente arquivos públicos
         shell: bash
         run: |
           mkdir -p _site/src
           cp index.html _site/index.html
           cp analytics.html _site/analytics.html
-          cp src/history-analytics.js src/history-ui.js _site/src/
+          cp src/history-analytics.js src/history-ui.js src/history-worker.js _site/src/
+          cp -R vendor _site/vendor
+          cp standalone.html _site/standalone.html
+          test -s _site/vendor/duckdb-mvp.wasm
+          test -s _site/vendor/xlsx.full.min.js
           cp src/engine.js _site/src/engine.js
           cp src/dashboard.js _site/src/dashboard.js
           touch _site/.nojekyll

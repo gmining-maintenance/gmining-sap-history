@@ -14,7 +14,7 @@ Acesse a aplicação via GitHub Pages ou **baixe `standalone.html` e abra-o por 
 
 Para executar testes sintéticos (Node.js 20+): `npm test`. Para regenerar o HTML único após alterações: `npm run build:standalone`.
 
-A biblioteca de leitura XLSX é obtida do CDN ao abrir o HTML; uma conexão é necessária para XLSX. O código próprio não envia planilhas ao CDN, mas uma biblioteca externa executada no navegador pode ter acesso aos dados: **para conteúdo confidencial, submeter a dependência à revisão de TI ou usá-la instalada localmente e auditada**. CSV funciona offline, sem dependência. Nunca publique exportações reais.
+Na versão publicada v0.7, a biblioteca de leitura XLSX é hospedada no próprio site. Para uso offline, mantenha o diretório vendor junto ao standalone.html. O código próprio não envia planilhas ao CDN, mas uma biblioteca externa executada no navegador pode ter acesso aos dados: **para conteúdo confidencial, submeter a dependência à revisão de TI ou usá-la instalada localmente e auditada**. CSV funciona offline, sem dependência. Nunca publique exportações reais.
 
 Consulte `SECURITY.md` e `docs/METODOLOGIA.md` antes de interpretar médias de consumo.
 
@@ -26,7 +26,7 @@ O workflow `.github/workflows/pages.yml` executa os testes sintéticos e publica
 
 **Ativação inicial pelo proprietário do repositório:** abra `Settings → Pages → Build and deployment → Source: GitHub Actions`. Depois acompanhe `Actions → Publicar aplicativo no GitHub Pages` ou execute `Run workflow`. Não é necessário fazer upload de bancos de dados ao GitHub.
 
-**Segurança:** a versão web ainda usa a biblioteca XLSX externa informada em `SECURITY.md`; o carregamento de arquivos é local, mas, até aprovar/empacotar a dependência JS, não use planilhas classificadas como sigilosas em contexto conectado à rede sem autorização da TI.
+**Segurança:** a versão web hospeda localmente as dependências fixadas informadas em `SECURITY.md`; o carregamento de arquivos é local, mas, até aprovar/empacotar a dependência JS, não use planilhas classificadas como sigilosas em contexto conectado à rede sem autorização da TI.
 
 ## Relatório especial 01 — versão com cronologia e custos
 
@@ -108,4 +108,11 @@ A aba 05 também pode importar o JSON de decisões do HTML revisado. O backup da
 
 ## Histórico geral — SAP History Intelligence (v0.6 piloto)
 
-Acesse `analytics.html` pelo novo botão da página inicial. Preserva os cinco módulos anteriores. Upload obrigatório de exportações IW39, processamento local, reconhecimento de cabeçalho, exclusão de linhas sem OS, deduplicação por ID (modificação mais recente, empate: última ocorrência), custos por aliases sem somá-los, datas selecionáveis, status NEXE/CANC prioritário, classificação semântica auditável, 21 controles de recorte, Pareto, recorrências candidatas, matriz família × sistema, tokens e exportação enriquecida. PM02 + 002 é regra provisória; texto não confirma causa raiz. Não calcula MTBF/MTTR/DF. Moeda ausente não é presumida; diferentes moedas não são agregadas. A análise geral carrega XLSX e ECharts via CDN, sujeitos à aprovação de TI. Nenhuma base real foi versionada. Exportações geradas contêm dados privados. O novo painel requer os arquivos JS junto ao HTML; a versão standalone anterior conserva suas funções.
+Acesse `analytics.html` pelo novo botão da página inicial. Preserva os cinco módulos anteriores. Upload obrigatório de exportações IW39, processamento local, reconhecimento de cabeçalho, exclusão de linhas sem OS, deduplicação por ID (modificação mais recente, empate: última ocorrência), custos por aliases sem somá-los, datas selecionáveis, status NEXE/CANC prioritário, classificação semântica auditável, 21 controles de recorte, Pareto, recorrências candidatas, matriz família × sistema, tokens e exportação enriquecida. PM02 + 002 é regra provisória; texto não confirma causa raiz. Não calcula MTBF/MTTR/DF. Moeda ausente não é presumida; diferentes moedas não são agregadas. A análise geral v0.7 usa XLSX e ECharts hospedados localmente, sujeitos à aprovação de TI. Nenhuma base real foi versionada. Exportações geradas contêm dados privados. O novo painel requer os arquivos JS junto ao HTML; a versão standalone anterior conserva suas funções.
+
+## v0.7 — Infraestrutura analítica local
+
+- SheetJS CE 0.20.3 (distribuição oficial), ECharts 5.5.0, DuckDB-Wasm 1.30.0, Apache Arrow 17.0.0. O build do Actions gera `vendor/` e um manifesto SHA-256 dos artefatos. Versões diretas fixadas; lockfile transitivo ainda a consolidar.
+- O upload obrigatório é lido e classificado em Web Worker. Os dados retornam ao navegador e uma projeção colunar em Arrow é indexada por DuckDB em memória. Filtros SQL parametrizados retornam índices das ordens; gráficos existentes continuam calculados em JS. Em caso de falha do DuckDB, filtros JS permanecem operacionais, com aviso explícito. A aba Consulta SQL permite contagem, soma, média e mediana por dimensão (moedas separadas). O tempo de ETL, indexação e filtro é exibido na sessão.
+- Não há persistência automática, upload para servidor, SQL livre nem extensões remotas. O aplicativo precisa de upload em toda nova sessão. Para rodar localmente: `npm install --ignore-scripts`, `npm run vendor:build`, servir a raiz por HTTP (por exemplo `python -m http.server 8000`). O standalone original precisa de `vendor/xlsx.full.min.js` junto ao HTML para Excel. A nova análise exige HTTP e os arquivos JS/WASM associados.
+- `npm test` mantém testes de rodante e acrescenta testes SQL sintéticos. `npm run test:browser` requer Chromium do Playwright e valida o fluxo real de upload. `npm run benchmark -- 10000 50000 100000 500000` mede ETL e filtro JS sintéticos (500 mil é teste de estresse opcional, não garantia de capacidade no navegador). Não versionar exportações reais.
