@@ -1,8 +1,8 @@
 import * as duckdb from '@duckdb/duckdb-wasm';
 import {Table, vectorFromArray, Utf8, Float64, Int32} from 'apache-arrow';
-import {buildWhere,projection,pivotQuery} from '../src/history-sql.mjs';
+import {buildWhere,pivotQuery} from '../src/history-sql.mjs';
 export {matchesFilter} from '../src/history-sql.mjs';
-export async function openDatabase(rows,norm,baseURL=new URL('./',import.meta.url)){
+export async function openProjectedDatabase(p,baseURL=new URL('./',import.meta.url)){
   let worker,db,conn,stage='worker';
   const close=async()=>{try{if(conn)await conn.close()}finally{if(db)await db.terminate();else worker?.terminate()}};
   try{
@@ -13,7 +13,7 @@ export async function openDatabase(rows,norm,baseURL=new URL('./',import.meta.ur
     // No extensions or user-provided SQL. Database is in-memory only.
     stage="extension policy"; await conn.query("SET autoinstall_known_extensions=false");
     await conn.query("SET autoload_known_extensions=false");
-    stage='Arrow projection'; const p=projection(rows,norm),vectors={};
+    stage='Arrow projection'; const vectors={};
     for(const [k,a] of Object.entries(p))vectors[k]=vectorFromArray(a,k==='rid'?new Int32():k==='costReal'||k==='costPlan'?new Float64():new Utf8());
     stage='Arrow insert'; await conn.insertArrowTable(new Table(vectors),{name:'orders',create:true});
     const run=async(sql,params)=>{

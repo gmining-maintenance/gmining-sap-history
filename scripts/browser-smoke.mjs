@@ -34,6 +34,9 @@ try{
  await page.locator('#reset').click();await page.waitForFunction(()=>document.getElementById('filtered').textContent.includes('10.000 de 10.000'));
  await page.waitForFunction(()=>document.querySelector('#table tbody')?.textContent.includes('USD')&&document.querySelector('#table tbody')?.textContent.includes('BRL'));
  await page.locator('#f_q').fill("' OR 1=1 --");await page.waitForFunction(()=>document.getElementById('filtered').textContent.includes('0 de 10.000'));
+ await page.locator('#reset').click();await page.waitForFunction(()=>document.getElementById('filtered').textContent.includes('10.000 de 10.000'));
+ await page.locator('[data-tab=review]').click();await page.locator('#reviewId').fill('00000001');await page.locator('#reviewFind').click();await page.locator('#rv_system').fill('Hidráulico');await page.locator('#reviewReason').fill('Synthetic review');await page.locator('#reviewApply').click();await page.waitForFunction(()=>document.getElementById('reviewStatus').textContent.includes('Revisão aplicada'));
+ await page.locator('#f_system').selectOption('Hidráulico');await page.waitForFunction(()=>document.getElementById('filtered').textContent.includes('1 de 10.000'));await page.locator('#reviewRestore').click();await page.waitForFunction(()=>document.getElementById('reviewStatus').textContent.includes('restaurada'));
  await page.locator('#clear').click();assert.equal(await page.locator('#workspace').isVisible(),false);await page.reload();assert.equal(await page.locator('#workspace').isVisible(),false);assert.equal(await page.locator('#summary').textContent(),'Nenhum arquivo carregado.');
  assert.deepEqual(external,[],'External requests');assert.deepEqual(errors,[],'Unhandled page errors');
  console.log('PASS: upload required, Excel total excluded, worker import, WASM SQL, filters, currency isolation, clear/reload, no external network.');
