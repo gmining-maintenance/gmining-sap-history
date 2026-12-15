@@ -133,3 +133,39 @@ Nova aba com cinco análises, computadas em Worker dedicado sobre o recorte atua
 - **Recorrência:** intervalo calendário entre pares consecutivos de OS com ativo, sistema e sintoma coincidentes no recorte e na janela global. Mesmo dia é separado; distribuição, mediana e P90 são condicionados à janela, não representam MTBF ou vida física.
 - **Famílias:** volume, participação de indícios não cancelados sobre todas as OS da família, ativos identificados e matriz sistema × família. Não há normalização por exposição em horas ou frota completa, nem classificação de confiabilidade.
 - **Exportação:** XLSX de resultados estatísticos com metodologia/filtros, tabelas integrais e rastreabilidade quando aplicável. Sem dados de exemplo ou persistência. O benchmark existente mede ETL, não ganho de velocidade dos novos gráficos.
+
+
+### v1.0 — Ordens, notas e reservas (IW39 + IW29 + MB24)
+
+Na página `analytics.html`, carregue IW39 e opcionalmente IW29 e um único
+snapshot MB24 na mesma seleção. O reconhecimento usa cabeçalhos, não nomes de arquivo.
+Os dados continuam exclusivamente em memória local. A carga substitui a sessão.
+
+- **Notas / backlog:** ID único de nota, status SAP original, prioridade, idade documental
+  em relação à data escolhida e vínculo via IW29 e referência inversa da IW39.
+  O universo pode ser as OS filtradas, toda a carga ou notas sem vínculo; os dois
+  últimos ignoram os filtros de OS explicitamente. Não se presume que toda nota
+  histórica pertença ao backlog ativo.
+- **Reservas / materiais:** cada linha original é preservada, inclusive possíveis
+  duplicatas quando não existe posição de reserva. Um único snapshot MB24 é aceito
+  para evitar a sobreposição não verificável de extrações. Estados exclusivos:
+  eliminada, registro final, saldo aberto com/sem movimento permitido, saldo zero
+  sem indicação de encerramento, revisão. Quantidade necessária, reduzida,
+  diferença e quantidade em UM de registro são campos distintos. A diferença
+  é confrontada com necessária menos reduzida. Quantidade em UM de registro não
+  é retirada física. A visão agregada soma somente saldos abertos por material
+  e unidade (sem mesclar unidades).
+- **Ordens × notas × reservas:** uma linha por ordem, relação por chave SAP
+  (zeros de preenchimento não impedem o vínculo), pares únicos nota–ordem e
+  reservas pré-agrupadas por OS. A classificação de OS ativa conserva ABER/LIB/MOME
+  e a precedência de NEXE/ENCE/ENTE. Nenhum custo é multiplicado por junção.
+- **Exportação:** abas separadas por granularidade, ponte de vínculos, cruzamento
+  por OS e auditoria. A exportação relacional segue a seleção do seu painel.
+  O exportador geral segue o recorte de OS. A qualidade destaca registros sem
+  vínculo, duplicatas e inconsistências.
+
+Saldo em reserva não demonstra falta de estoque, entrega física, disponibilidade
+ou prontidão do serviço. Estes indicadores exigem dados de estoque e movimentos.
+As datas de diferentes extrações podem não coincidir; use snapshots alinhados.
+A consulta DuckDB da v0.9 permanece no grão de ordem; o cruzamento relacional
+é montado em memória, com índices de chaves e semijunções.

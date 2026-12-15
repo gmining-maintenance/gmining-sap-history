@@ -53,7 +53,29 @@ try{
  await page.locator('#reset').click();await page.locator('#filtered').filter({hasText:'10.000 de 10.000'}).waitFor({state:'visible'});
  await page.locator('[data-tab=review]').click();await page.locator('#reviewId').fill('00000001');await page.locator('#reviewFind').click();await page.locator('#reviewDetails').waitFor({state:'visible'});await page.locator('#rv_system').fill('Hidráulico');await page.locator('#reviewReason').fill('Synthetic review');await page.locator('#reviewApply').click();await page.locator('#reviewStatus').filter({hasText:'Revisão aplicada'}).waitFor({state:'visible'});
  await page.locator('#f_system').selectOption('Hidráulico');await page.locator('#filtered').filter({hasText:'1 de 10.000'}).waitFor({state:'visible'});await page.locator('#reviewRestore').click();await page.locator('#reviewStatus').filter({hasText:'restaurada'}).waitFor({state:'visible'});
+ // Synthetic IW29 and MB24 alongside the original IW39. No operational data.
+ const notes=XLSX.utils.book_new();XLSX.utils.book_append_sheet(notes,XLSX.utils.aoa_to_sheet([['Nota','Ordem','Tipo de nota','Descrição','Criado em','Status usuário'],['00001','1','M1','Synthetic linked',46000,'MSPR'],['00002','00000001','M1','Synthetic second note',46001,'MSPR'],['00003','99999','M1','Synthetic orphan',46002,'MSPN']]),'Synthetic notes');
+ const reserves=XLSX.utils.book_new();XLSX.utils.book_append_sheet(reserves,XLSX.utils.aoa_to_sheet([['Nº reserva','Ordem','Material','Texto breve material','Unid.medida básica','Qtd.necessária','Quantidade diferença','Quantidade reduzida','Qtd. UM registro','Permitido movimento','Item foi eliminado','Com registro final'],['0001','1','00001','Synthetic spare','EA',5,3,2,5,'X','',''],['0001','1','00001','Synthetic spare','EA',5,3,2,5,'X','',''],['0002','2','00002','Synthetic spare','L',4,4,0,4,'X','X','']]),'Synthetic reserves');
+ const upload=(name,book)=>({name,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:XLSX.write(book,{type:'buffer',bookType:'xlsx'})});
+ await page.locator('#files').setInputFiles([upload('orders.xlsx',wb),upload('notes.xlsx',notes),upload('reservations.xlsx',reserves)]);await page.locator('#load').click();
+ await page.locator('#workspace').waitFor({state:'visible',timeout:120000});
+ assert.match(await page.locator('#summary').textContent(),/3 notas.*3 linhas de reserva/);
+ await page.locator('[data-tab=notes]').click();await page.locator('#tableTitle').filter({hasText:'Notas de manutenção'}).waitFor({state:'visible'});
+ assert.equal(await page.locator('#table tbody tr').count(),2);
+ await page.locator('#relScope').selectOption('unlinked');await page.locator('#table tbody').filter({hasText:'Synthetic orphan'}).waitFor({state:'visible'});
+ assert.equal(await page.locator('#table tbody tr').count(),1);
+ await page.locator('#relScope').selectOption('linked');await page.locator('[data-tab=reserves]').click();
+ await page.locator('#tableTitle').filter({hasText:'Itens de reserva'}).waitFor({state:'visible'});assert.equal(await page.locator('#table tbody tr').count(),3);
+ await page.locator('#relView').selectOption('materials');await page.locator('#tableTitle').filter({hasText:'Saldo por material'}).waitFor({state:'visible'});assert.equal(await page.locator('#table tbody tr').count(),1);
+ await page.locator('[data-tab=cross]').click();await page.locator('#tableTitle').filter({hasText:'Ordens × notas × reservas'}).waitFor({state:'visible'});
+ await page.locator('#relSearch').fill('00000001');await page.locator('#tableInfo').filter({hasText:'1–1 / 1'}).waitFor({state:'visible'});
+ const relationalDownload=page.waitForEvent('download');await page.locator('#relExport').click();const relationalBook=XLSX.readFile(await (await relationalDownload).path());
+ assert.equal(XLSX.utils.sheet_to_json(relationalBook.Sheets.Cruzamento_OS).length,1);
+ assert.equal(XLSX.utils.sheet_to_json(relationalBook.Sheets.Notas).length,2);
+ assert.equal(XLSX.utils.sheet_to_json(relationalBook.Sheets.Reservas).length,2);
+ assert.equal(XLSX.utils.sheet_to_json(relationalBook.Sheets.Vinculos).length,2);
  await page.locator('#clear').click();assert.equal(await page.locator('#workspace').isVisible(),false);await page.reload();assert.equal(await page.locator('#workspace').isVisible(),false);assert.equal(await page.locator('#summary').textContent(),'Nenhum arquivo carregado.');
  assert.deepEqual(external,[],'External requests');assert.deepEqual(errors,[],'Unhandled page errors');
  console.log('PASS: upload required, Excel total excluded, worker import, WASM SQL, filters, currency isolation, clear/reload, no external network.');
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
+
