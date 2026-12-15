@@ -1,6 +1,6 @@
 {
   "name": "analise-historico-manutencao-sap",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,6 +20,8 @@
     "echarts": "5.5.0",
     "esbuild": "0.25.5",
     "playwright": "1.51.1",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+    "fuse.js": "7.1.0",
+    "snowball-stemmers": "0.6.0"
   }
 }

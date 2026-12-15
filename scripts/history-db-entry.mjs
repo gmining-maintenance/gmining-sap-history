@@ -22,6 +22,7 @@ export async function openDatabase(rows,norm,baseURL=new URL('./',import.meta.ur
       try{return await stmt.query(...params)}finally{await stmt.close()}
     };
     return {async select(filters){const {where,params}=buildWhere(filters);const result=await run('SELECT rid FROM orders'+where+' ORDER BY rid',params);return Array.from(result.getChild('rid'),Number)},
+      async updateReview(index,row){const keys=['nature','system','component','symptom','intervention','confidence'];await run('UPDATE orders SET '+keys.map(k=>'"'+k+'" = ?').join(', ')+' WHERE rid = ?',[...keys.map(k=>row[k]||'Não informado'),index])},
       async pivot(filters,dim,metric){const {sql,params}=pivotQuery(filters,dim,metric),result=await run(sql,params);return Array.from(result,r=>({label:String(r.label),currency:r.currency==null?'':String(r.currency),value:r.value==null?null:Number(r.value),covered:r.covered==null?null:Number(r.covered)}))},close};
   }catch(err){try{await close()}catch{}throw new Error(stage+': '+(err?.message||String(err)))}
 }

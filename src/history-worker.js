@@ -1,5 +1,5 @@
 'use strict';
-importScripts('../vendor/xlsx.full.min.js','history-analytics.js');
+importScripts('../vendor/xlsx.full.min.js','history-semantic.js','history-analytics.js');
 self.onmessage=async e=>{
   if(e.data?.type!=='load')return;
   let started=performance.now(),batches=[],ignored=[];
