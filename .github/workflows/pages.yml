@@ -26,7 +26,7 @@ concurrency:
 jobs:
   build:
     name: Testar e preparar site público
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Baixar apenas código do repositório
         uses: actions/checkout@v4
