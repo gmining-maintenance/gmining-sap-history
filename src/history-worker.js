@@ -21,6 +21,7 @@ self.onmessage=async e=>{
     const data=SAPAnalytics.merge(batches);
     if(!data.rows.length)throw Error('Nenhuma ordem válida encontrada.');
     data.relations=SAPRelations.create(data.rows,relational);
+    SAPRelations.enrichMaterials(data.rows,data.relations);
     self.postMessage({type:'loaded',data,ignored:ignored.length,etlMs:performance.now()-started});
   }catch(err){self.postMessage({type:'error',message:err.message||String(err)})}
 };
