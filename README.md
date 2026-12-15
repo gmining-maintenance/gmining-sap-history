@@ -22,7 +22,7 @@ Consulte `SECURITY.md` e `docs/METODOLOGIA.md` antes de interpretar médias de c
 
 O workflow `.github/workflows/pages.yml` executa os testes sintéticos e publica **somente** `index.html` e `src/engine.js` (sem nenhuma base corporativa). A URL esperada após ativação é:
 
-`https://pedromaintenance.github.io/analise-historico-manutencao-sap/`
+`https://gmining-maintenance.github.io/gmining-sap-history/`
 
 **Ativação inicial pelo proprietário do repositório:** abra `Settings → Pages → Build and deployment → Source: GitHub Actions`. Depois acompanhe `Actions → Publicar aplicativo no GitHub Pages` ou execute `Run workflow`. Não é necessário fazer upload de bancos de dados ao GitHub.
 
@@ -105,3 +105,7 @@ O HTML exportado também é **editável offline**. Inclui:
 A aba 05 também pode importar o JSON de decisões do HTML revisado. O backup da sessão completa conserva as mesmas decisões para todos os módulos.
 
 **Segurança:** arquivos HTML revisados, JSON de decisões (contêm identificadores SAP) e backups completos são privados. A aplicação pública disponibiliza somente código, sem bases empresariais. Não existe salvamento automático do conteúdo corporativo no navegador ou nuvem.
+
+## Histórico geral — SAP History Intelligence (v0.6 piloto)
+
+Acesse `analytics.html` pelo novo botão da página inicial. Preserva os cinco módulos anteriores. Upload obrigatório de exportações IW39, processamento local, reconhecimento de cabeçalho, exclusão de linhas sem OS, deduplicação por ID (modificação mais recente, empate: última ocorrência), custos por aliases sem somá-los, datas selecionáveis, status NEXE/CANC prioritário, classificação semântica auditável, 21 controles de recorte, Pareto, recorrências candidatas, matriz família × sistema, tokens e exportação enriquecida. PM02 + 002 é regra provisória; texto não confirma causa raiz. Não calcula MTBF/MTTR/DF. Moeda ausente não é presumida; diferentes moedas não são agregadas. A análise geral carrega XLSX e ECharts via CDN, sujeitos à aprovação de TI. Nenhuma base real foi versionada. Exportações geradas contêm dados privados. O novo painel requer os arquivos JS junto ao HTML; a versão standalone anterior conserva suas funções.
