@@ -48,5 +48,66 @@ function slice(rel,orders,idx=index(rel),scope='linked'){
 }
 function age(n,reference){if(!n.created||!reference)return null;const d=(Date.parse(reference)-Date.parse(n.created))/86400000;return Number.isFinite(d)&&d>=0?d:null;}
 function materialTotals(rows){const m=new Map();for(const r of rows){if(!r.material||!r.unit||!isOpen(r))continue;let k=JSON.stringify([r.material,r.unit]),v=m.get(k);if(!v){v={material:r.material,unit:r.unit,description:r.description,lines:0,balance:0,orders:new Set()};m.set(k,v)}v.lines++;v.balance+=r.balance;if(r.orderKey)v.orders.add(r.orderKey);}return [...m.values()].map(v=>({...v,orders:v.orders.size})).sort((a,b)=>b.lines-a.lines||a.material.localeCompare(b.material));}
-g.SAPRelations={read,create,index,slice,states,isOpen,active,key,age,materialTotals};
+
+/* Material intelligence v1.1: qualitative scope inference, never consumption. */
+const materialRules=[
+ ['Elétrico / eletrônico','Alternador',/\b(ALTERNADOR|ALTERNATOR)\b/],
+ ['Elétrico / eletrônico','Motor de partida',/\b(MOTOR DE PARTIDA|STARTER MOTOR|STARTING MOTOR|STARTER GP)\b/],
+ ['Combustível','Injetor',/\b(INJETOR(?:ES)?|INJECTOR(?:S)?)\b/],
+ ['Arrefecimento','Radiador',/\b(RADIADOR|RADIATOR)\b/],
+ ['Arrefecimento','Bomba',/\b(BOMBA D AGUA|BOMBA DE AGUA|WATER PUMP|PUMP GP WATER)\b/],
+ ['Hidráulico','Bomba',/\b(BOMBA HIDRAULICA|HYDRAULIC PUMP|PUMP GP HYDRAULIC)\b/],
+ ['Hidráulico','Cilindro',/\b(CILINDRO HIDRAULICO|HYDRAULIC CYLINDER|CYLINDER GP HYDRAULIC)\b/],
+ ['Hidráulico','Mangueira',/\b(MANGUEIRA HIDRAULICA|HYDRAULIC HOSE|HOSE HYDRAULIC)\b/],
+ ['Freios','Disco de freio',/\b(DISCO DE FREIO|BRAKE DISC|BRAKE DISK|DISC BRAKE)\b/],
+ ['Material rodante','Esteira',/\b(TRACK LINK|LINK ASSY TRACK|TRACK CHAIN|CORRENTE DE ESTEIRA|ELO DE ESTEIRA)\b/],
+ ['Material rodante','Rolete',/\b(TRACK ROLLER|ROLLER GP TRACK|ROLETE DE ESTEIRA)\b/],
+ ['Material rodante','Roda-guia',/\b(IDLER|RODA GUIA)\b/],
+ ['Implementos / FPS','Borda cortante',/\b(CUTTING EDGE|EDGE CUTTING|BORDA CORTANTE)\b/],
+ ['Implementos / FPS','Dente',/\b(DENTE DE CACAMBA|BUCKET TOOTH|TOOTH BUCKET)\b/],
+ ['Transmissão / trem de força','Comando final',/\b(FINAL DRIVE|COMANDO FINAL)\b/],
+ ['Motor diesel','Pistão',/\b(PISTAO DO MOTOR|ENGINE PISTON|PISTON ENGINE)\b/],
+ ['Motor diesel','Camisa',/\b(CYLINDER LINER|CAMISA DE CILINDRO|CAMISA DO MOTOR)\b/],
+ ['Motor diesel','Anel de pistão',/\b(PISTON RING|RING PISTON|ANEL DE PISTAO)\b/],
+ ['Admissão / ar do motor','Filtro',/\b(AIR FILTER|FILTER AIR|FILTRO DE AR)\b/],
+ ['Combustível','Filtro',/\b(FUEL FILTER|FILTER FUEL|FILTRO DE COMBUSTIVEL)\b/],
+ ['Cabine / climatização','Filtro',/\b(CABIN FILTER|FILTER CABIN|FILTRO DE CABINE)\b/],
+ ['Motor diesel','Filtro',/\b(ENGINE OIL FILTER|FILTER ENGINE OIL|FILTRO DE OLEO DO MOTOR)\b/],
+ ['', 'Mangueira',/\b(HOSE|MANGUEIRAS?)\b/],
+ ['', 'Vedação',/\b(SEAL KIT|KIT SEAL|KIT DE VEDACAO|O RING|ORING|RETENTOR)\b/],
+ ['', 'Rolamento',/\b(BEARING|ROLAMENTOS?)\b/]
+];
+function enrichMaterials(orders,rel){
+ const idx=index(rel), notes=new Map(rel.notes.map(n=>[key(n.id),n]));
+ for(const o of orders){
+  if(o.reviewed)continue;
+  const rs=idx.reserveByOrder.get(key(o.id))||[], evidence=[], seen=new Set(), candidates=new Set(), parts=new Set(), noteSystems=new Set();
+  const before={nature:o.nature,system:o.system,component:o.component,intervention:o.intervention,confidence:o.confidence,rule:o.rule};
+  for(const l of idx.byOrder.get(key(o.id))||[]){const n=notes.get(l.noteKey);if(!n)continue;const c=E.classify(n.description,'','','','');if(c.systemCandidates.length===1)noteSystems.add(c.systemCandidates[0]);}
+  for(const r of rs){
+   const d=E.norm(r.description), sig=JSON.stringify([r.material,d]);if(!d||seen.has(sig)||r.deleted==='X'||r.quantityConflict||!(r.required>0||r.reduced>0))continue;
+   seen.add(sig);
+   // Generic seal/fastener descriptions must not imply replacement of the named assembly.
+   const auxiliary=/\b(SEAL|VEDACAO|GASKET|JUNTA|BOLT|PARAFUSO|NUT|PORCA|WASHER|ARRUELA|O RING|ORING|KIT|REPAIR|REPARO)\b/.test(d);
+   const hits=materialRules.filter(([s,c,rx])=>rx.test(d));
+   const specific=hits.filter(h=>h[0]);const selected=specific.length?specific:hits;
+   for(const [s,c] of selected){if(s)candidates.add(s);if(!auxiliary)parts.add(c);evidence.push({material:r.material,description:r.description,system:s,component:auxiliary?'Auxiliar / kit':c,reservation:r.reservation,source:r.source,line:r.line,reduced:r.reduced,state:r.state});}
+  }
+  o.materialBefore=before;o.materialEvidence=evidence;o.materialSystems=[...candidates];o.materialNoteSystems=[...noteSystems];o.materialConfidence='Insuficiente';o.materialConflict=false;o.materialEnriched=false;
+  const explicit=o.system!=='Não identificado'&&o.system!=='Múltiplos sistemas';
+  const all=new Set([...candidates,...noteSystems,...(explicit?[o.system]:o.systemCandidates||[])]);
+  if(all.size>1){o.materialConflict=true;o.materialConfidence='Conflitante';continue;}
+  if(!evidence.length)continue;
+  const system=[...candidates][0], strong=!!system&&candidates.size===1&&parts.size>0;
+  o.materialConfidence=strong?(explicit||noteSystems.has(system)?'Corroborada':'Moderada'):'Baixa';
+  if(!strong)continue;
+  if(o.system==='Não identificado'){o.system=system;o.systemCandidates=[system];o.confidence='Material MB24';o.materialEnriched=true;}
+  if(o.component==='Não identificado'&&parts.size===1){o.component=[...parts][0];o.componentCandidates=[o.component];o.materialEnriched=true;}
+  if(o.nature==='Não classificada'&&o.stage!=='Não executada / cancelada'){o.nature='Intervenção técnica';o.rule='Escopo provável por material MB24; execução não comprovada';o.materialEnriched=true;}
+  if(o.intervention==='Não informada'&&o.nature==='Intervenção técnica'&&parts.size===1){o.intervention='Substituição provável (MB24)';o.interventions=[o.intervention];o.materialEnriched=true;}
+ }
+ return orders;
+}
+
+g.SAPRelations={read,create,index,slice,states,isOpen,active,key,age,materialTotals,enrichMaterials};
 })(globalThis);
