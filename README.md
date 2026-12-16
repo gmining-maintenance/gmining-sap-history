@@ -214,3 +214,27 @@ Os dados e o modelo ficam em memória no navegador. A classificação não
 substitui a revisão técnica, o histórico de movimentos ou a comprovação de
 execução. A interpretação de reserva para aprovisionamento permanece
 independente da interpretação de escopo histórico.
+
+
+### v1.1.1 — Atividade provável e contexto administrativo
+
+- Nomenclaturas explícitas de fluidos, elementos filtrantes e sinalização
+  ampliam o reconhecimento do escopo MB24. Líquido de arrefecimento
+  identifica o sistema, não o radiador como componente interveniente.
+- Para filtros, fluidos específicos e a combinação dos dois, quando o campo
+  de ação está vazio e não há conflito, a intervenção recebe uma família
+  de serviço rotulada **(provável MB24)**. Não se presume troca, quantidade
+  instalada ou consumo físico. A reserva em ordem ativa continua indicando
+  escopo previsto, não execução; cancelamentos não recebem esta inferência.
+- Com natureza ainda não classificada e sem conflito ou indicação técnica
+  de natureza, PM01 + atividade 001 pode identificar **Corretiva provável
+  (SAP)**, conforme convenção local. É uma regra administrativa de baixa
+  confiança, não confirma corretiva efetivamente realizada nem sintoma.
+  Não substitui natureza obtida de texto, nota, material ou kit; não se
+  aplica a OS cancelada ou com atividade diferente. Permanece na fila de
+  revisão técnica e aparece como categoria independente no filtro e no
+  painel, sem entrar no indicador de indícios de falha.
+- O painel multifonte mostra também lacunas de intervenção e quantidade
+  de corretivas administrativas prováveis. A melhora de cobertura não é
+  medida de acurácia; não confundir preenchimento de natureza administrativa
+  com identificação técnica do serviço.

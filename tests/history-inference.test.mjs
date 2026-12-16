@@ -21,7 +21,7 @@ test('explicit corrective is distinct from confirmed failure; new explicit scope
 test('closed deleted positive reduction is usable evidence; no reduction is weak and cancellation retains intent',()=>{
  const {rows}=build([os('1','Serviço'),os('2','Serviço'),os('3','Serviço','LIB'),os('4','Serviço','NEXE LIB')],[mr('1','101','FILTRO COMBUSTIVEL'),mr('2','102','FILTRO COMBUSTIVEL',2,0),mr('3','103','FILTRO COMBUSTIVEL',2,0),mr('4','104','FILTRO COMBUSTIVEL')]);
  const [a,b,c,d]=rows;
- assert.equal(a.system,'Combustível');assert.equal(a.nature,'Intervenção técnica');assert.equal(a.component,'Filtro');assert.equal(a.materialEvidence[0].mode,'Histórica · eliminada com redução');assert.equal(a.intervention,'Não informada');
+ assert.equal(a.system,'Combustível');assert.equal(a.nature,'Intervenção técnica');assert.equal(a.component,'Filtro');assert.equal(a.materialEvidence[0].mode,'Histórica · eliminada com redução');assert.equal(a.intervention,'Serviço de filtragem (provável MB24)');
  assert.equal(b.system,'Não identificado');assert.equal(b.materialConfidence,'Histórica · baixa');assert.equal(b.materialSecondarySystems[0],'Combustível');
  assert.equal(c.system,'Não identificado');assert.equal(c.materialEvidence.length,0);
  assert.equal(d.system,'Não identificado');assert.equal(d.nature,'Não classificada');assert.equal(d.materialContext,'OS cancelada · intenção');assert.equal(d.materialEvidence[0].mode,'Intenção de OS cancelada');
@@ -61,4 +61,32 @@ test('material system nomenclature resolves specific bilingual and abbreviated n
  assert.deepEqual(R.signature('SAPATA FREIO').systems,['Freios']);
  assert.deepEqual(R.signature('PARAFUSO 123').systems,[]);
  assert.deepEqual(R.signature('FILTRO 123').systems,[]);
+});
+
+test('material narrows the probable activity without claiming replacement or physical consumption',()=>{
+ const {rows}=build([os('1','Serviço'),os('2','Serviço'),os('3','Serviço'),os('4','Serviço'),os('5','Serviço'),os('6','Serviço','LIB'),os('7','Serviço','NEXE LIB')],
+ [mr('1','101','FILTRO OLEO DO MOTOR'),mr('2','102','OLEO HIDRAULICO'),mr('3','103','FILTRO HIDRAULICO'),mr('3','104','OLEO HIDRAULICO'),mr('4','105','OLEO LUBRIFICANTE'),mr('5','106','SERVICO DE MANUT PREVENT CORRETIVA'),mr('6','107','FILTRO HIDRAULICO',2,0,''),mr('7','108','FILTRO HIDRAULICO')]);
+ assert.equal(rows[0].intervention,'Serviço de filtragem (provável MB24)');
+ assert.equal(rows[1].intervention,'Serviço de fluidos / lubrificação (provável MB24)');
+ assert.equal(rows[1].system,'Hidráulico');assert.equal(rows[2].intervention,'Serviço de fluidos e filtros (provável MB24)');
+ assert.equal(rows[3].intervention,'Não informada');assert.equal(rows[3].system,'Não identificado');
+ assert.equal(rows[4].nature,'Intervenção técnica');assert.equal(rows[4].intervention,'Não informada');
+ assert.equal(rows[5].intervention,'Serviço de filtragem (provável MB24)');assert.equal(rows[5].materialContext,'OS ativa · escopo previsto');
+ assert.equal(rows[6].intervention,'Não informada');
+ assert.deepEqual(R.signature('LIQUIDO ARREFECIMENTO').systems,['Arrefecimento']);assert.deepEqual(R.signature('LIQUIDO ARREFECIMENTO').components,[]);assert.deepEqual(R.signature('FILTRO ARLA').systems,['Pós-tratamento / emissões']);assert.deepEqual(R.signature('TRAVA RODAS').systems,[]);
+ assert.deepEqual(R.signature('GIROFLEX AMBAR').systems,['Elétrico / eletrônico']);
+ assert.deepEqual(R.signature('OLEO LUBRIFICANTE 15W40').systems,[]);
+});
+
+test('PM01 + 001 is a low-confidence administrative fallback, not a failure or action',()=>{
+ const E=globalThis.SAPAnalytics,R=globalThis.SAPRelations;
+ const orders=E.merge([E.read([[...orderHeader,'Tipo atividad.manut.'],[...os('1',''), '001'],[...os('2','Troca pneu'), '001'],[...os('3','', 'NEXE LIB'), '001'],[...os('4',''), '004'],[...os('5','Serviço','ENTE','21'), '001'],[...os('6','Serviço'), '001']])]).rows;
+ const rel=R.create(orders,[R.read([noteHeader,['21','5','M1','Inspeção de rotina']]),R.read([reserveHeader,mr('6','101','FILTRO COMBUSTIVEL')])]);
+ R.enrichMaterials(orders,rel);
+ const [a,b,c,d,e,f]=orders;
+ assert.equal(a.nature,'Corretiva provável (SAP)');assert.equal(a.materialBefore.nature,'Não classificada');
+ assert.equal(a.system,'Não identificado');assert.equal(a.symptom,'Não informado');assert.equal(a.intervention,'Não informada');
+ assert.ok(a.classificationChanges.includes('nature ← PM01 + 001'));
+ assert.equal(b.nature,'Intervenção técnica');assert.equal(c.nature,'Não classificada');assert.equal(d.nature,'Não classificada');
+ assert.equal(e.nature,'Inspeção / diagnóstico');assert.equal(f.nature,'Intervenção técnica');
 });

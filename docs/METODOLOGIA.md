@@ -100,3 +100,20 @@ O recálculo de indicadores segue:
 5. O indicador continua **calendário estimado**, não vida útil operacional em horas. Datas manuais são referências da análise, sem alterar lançamentos SAP.
 
 Os controles de revisão foram incluídos tanto na aba 05 quanto no HTML independente. O JSON de decisões é portável entre o dashboard isolado e a aplicação principal; o JSON de sessão inclui todos os dados e decisões.
+
+
+
+## Histórico SAP — contexto administrativo e atividade provável (v1.1.1)
+
+A natureza técnica segue a precedência de texto, nota vinculada, material
+específico e assinatura de kit. A combinação PM01 + 001, compatível com
+corretiva na convenção local, só preenche natureza ainda ausente e sem
+conflito, com o rótulo **Corretiva provável (SAP)**. Não equivale a indício
+de falha, não completa sistema, componente, sintoma ou ação, não comprova
+execução e não é aplicada a OS canceladas. Deve continuar elegível à revisão.
+
+Filtros e fluidos de função identificável sugerem famílias de atividade
+(serviço de filtragem, de fluidos/lubrificação ou de ambos), não uma troca
+específica. A marca **(provável MB24)** identifica a fonte dessa inferência.
+Não utilizar essas categorias como consumo físico nem como confirmação de
+substituição. Descrições genéricas e conflitos continuam sujeitos a revisão.

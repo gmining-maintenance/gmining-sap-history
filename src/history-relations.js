@@ -57,17 +57,19 @@ function materialTotals(rows){const m=new Map();for(const r of rows){if(!r.mater
  * Rules are generic. No corporate codes, rows, trained model or kit BOM embedded.
  */
 const materialRules=[
- ['Admissão / ar do motor','Filtro','Filtragem de admissão',/\b(?:FILT(?:RO|R)?|FILTER|ELEMENTO FILTRANTE) (?:DE )?(?:AR(?: DO)? MOTOR|AR(?! COND| CABINE)|AIR)|\b(?:AIR FILTER|FILTER AIR|AIR CLEANER)\b/],
+ ['Admissão / ar do motor','Filtro','Filtragem de admissão',/\b(?:FILT(?:RO|R)?|FILTER|ELEM(?:ENTO)? FILTR(?:ANTE)?) (?:DE )?(?:AR(?: DO)? MOTOR|AR(?! COND| CABINE)|AIR)\b|\b(?:AIR FILTER|FILTER AIR|AIR CLEANER)\b/],
  ['Admissão / ar do motor','Turbo','Admissão / turbo',/\b(TURBO(?:COMPRESSOR)?|TURBOCHARGER)\b/],
- ['Cabine / climatização','Filtro','Climatização',/\b(?:FILT(?:RO|R)?|FILTER) (?:DE )?(?:CABINE|CABIN|AR COND)|\bCABIN FILTER\b/],
+ ['Cabine / climatização','Filtro','Climatização',/\b(?:FILT(?:RO|R)?|FILTER|ELEM(?:ENTO)? FILTR(?:ANTE)?) (?:DE )?(?:CABINE|CABIN|AR COND)\b|\bCABIN FILTER\b/],
  ['Cabine / climatização','Componente de climatização','Climatização',/\b(AR COND(?:ICIONADO)?|GAS REFRIGERANTE|R134A|R 134 A|R134|R 134|EVAPORADOR|CONDENSADOR A C|AC COMPRESSOR|COMPRESSOR A C|HVAC)\b/],
  ['Pneus / rodas','Pneu','Pneus / rodas',/\b(PNEUS?|TYRE[S]?|TIRE[S]?|CAMARA DE AR|ARO DE RODA|WHEEL RIM|RIM WHEEL)\b/],
  ['Pneus / rodas','Material de reparação de pneus','Reparação de pneus',/\b(?:MANCHAO|RECAPAGEM|VULCANIZACAO)\b|\b(?:REMENDO|REFIL|CONSERTO)\b.*\b(?:PNEU[S]?|TYRE[S]?|TIRE[S]?)\b/],
- ['Combustível','Filtro','Filtragem de combustível',/\b(?:FILT(?:RO|R)?|FILTER) (?:DE )?(?:COMB(?:USTIVEL)?|FUEL)|\b(?:FUEL FILTER|SEPARADOR DE AGUA|WATER SEPARATOR)\b/],
+ ['Combustível','Filtro','Filtragem de combustível',/\b(?:FILT(?:RO|R)?|FILTER|ELEM(?:ENTO)? FILTR(?:ANTE)?) (?:DE )?(?:COMB(?:USTIVEL)?|FUEL)\b|\b(?:FUEL FILTER|SEPARADOR DE AGUA|WATER SEPARATOR)\b/],
  ['Combustível','Injetor','Injeção de combustível',/\b(INJETOR(?:ES)?|INJECTOR(?:S)?|BICO INJETOR|INJECTION PUMP|BOMBA INJETORA)\b/],
- ['Arrefecimento','Radiador','Arrefecimento',/\b(RADIADOR|RADIATOR|VENTOINHA|COOLANT|ADITIVO RADIADOR)\b/],
+ ['Arrefecimento','Radiador','Arrefecimento',/\b(RADIADOR|RADIATOR)\b/],
+ ['Arrefecimento','Ventoinha','Arrefecimento',/\bVENTOINHA\b/],
+ ['Arrefecimento','','Fluido de arrefecimento',/\b(COOLANT|ADITIVO RADIADOR|LIQUIDO ARREF(?:ECIMENTO)?|FLUIDO ARREF(?:ECIMENTO)?)\b/],
  ['Arrefecimento','Bomba','Arrefecimento',/\b(BOMBA D AGUA|BOMBA DE AGUA|WATER PUMP|PUMP GP WATER)\b/],
- ['Hidráulico','Filtro','Filtragem hidráulica',/\b(?:FILT(?:RO|R)?|FILTER) (?:DE )?(?:HIDRAULIC[AO]|HIDR|HYDRAULIC)|\bHYDRAULIC FILTER\b/],
+ ['Hidráulico','Filtro','Filtragem hidráulica',/\b(?:FILT(?:RO|R)?|FILTER|ELEM(?:ENTO)? FILTR(?:ANTE)?) (?:DE )?(?:HIDRAULIC[AO]|HIDR|HYDRAULIC)\b|\bHYDRAULIC FILTER\b/],
  ['Hidráulico','Bomba','Hidráulica',/\b(BOMBA HIDRAULICA|HYDRAULIC PUMP|PUMP GP HYDRAULIC)\b/],
  ['Hidráulico','Cilindro','Hidráulica',/\b(CILINDRO HIDRAULICO|HYDRAULIC CYLINDER|CYLINDER GP HYDRAULIC)\b/],
  ['Hidráulico','Mangueira','Hidráulica',/\b(MANGUEIRA HIDRAULICA|HYDRAULIC HOSE|HOSE HYDRAULIC|MANG HIDR)\b/],
@@ -84,7 +86,7 @@ const materialRules=[
  ['Transmissão / trem de força','Comando final','Trem de força',/\b(FINAL DRIVE|COMANDO FINAL)\b/],
  ['Transmissão / trem de força','Componente de transmissão','Trem de força',/\b(TRANSMISSAO|TRANSMISSION|DIFERENCIAL|DIFFERENTIAL|CARDAN|EMBREAG(?:EM)?|CLUTCH|CONVERSOR DE TORQUE|TORQUE CONVERTER)\b/],
  ['Lubrificação central','Bomba de graxa','Lubrificação central',/\b(BOMBA DE GRAXA|GREASE PUMP|LUBRIFICACAO CENTRAL|CENTRAL DE GRAXA)\b/],
- ['Motor diesel','Filtro','Filtragem de óleo do motor',/\b(ENGINE OIL FILTER|FILTER ENGINE OIL|FILTRO (?:DE )?OLEO (?:DO )?MOTOR|FILTR OLEO MOTOR)\b/],
+ ['Motor diesel','Filtro','Filtragem de óleo do motor',/\b(ENGINE OIL FILTER|FILTER ENGINE OIL|FILT(?:RO|R)? (?:DE )?OLEO (?:DO )?MOTOR)\b/],
  ['Motor diesel','Pistão','Motor diesel',/\b(PISTAO (?:DO )?MOTOR|ENGINE PISTON|PISTON ENGINE|PISTON RING|RING PISTON|ANEL DE PISTAO)\b/],
  ['Motor diesel','Camisa','Motor diesel',/\b(CYLINDER LINER|CAMISA DE CILINDRO|CAMISA DO MOTOR)\b/],
  ['Motor diesel','Componente de motor','Motor diesel',/\b(JUNTA (?:DO )?MOTOR|CABECOTE (?:DO )?MOTOR|ENGINE HEAD|ENGINE GASKET|VIRABREQUIM|CRANKSHAFT|BIELA|CONNECTING ROD|CARTER (?:DO )?MOTOR)\b/],
@@ -92,13 +94,21 @@ const materialRules=[
  ['Elétrico / eletrônico','Motor de partida','Elétrica / partida',/\b(MOTOR DE PARTIDA|STARTER MOTOR|STARTING MOTOR|STARTER GP)\b/],
  ['Elétrico / eletrônico','Bateria','Elétrica / carga',/\b(BATERIA[S]?|BATTERY|BATTERIES)\b/],
  ['Elétrico / eletrônico','Chicote / conector','Elétrica / conexão',/\b(CHICOTE[S]?|WIRING HARNESS|CONECT(?:OR)? ELETR(?:ICO)?|ELECTRICAL CONNECTOR|CONECTOR DEUTSCH)\b/],
- ['Elétrico / eletrônico','Iluminação','Elétrica / iluminação',/\b(FAROL|FAROIS|LAMPADA[S]?|LANTERNA[S]?|LED BEACON|SINALIZADOR LED|HEADLAMP|LIGHT ASSY)\b/],
- ['Elétrico / eletrônico','Componente elétrico','Elétrica / eletrônica',/\b(FUSIVEL|FUSIVEIS|FUSE[S]?|RELE|RELAY|ELETRIC[AO]|ELECTRIC(?:AL)?|CHAVE GERAL|SIRENE DE RE|BANDEIROLA)\b/],
+ ['Elétrico / eletrônico','Iluminação','Elétrica / iluminação',/\b(FAROL|FAROIS|LAMPADA[S]?|LANTERNA[S]?|LED BEACON|SINALIZADOR LED|HEADLAMP|LIGHT ASSY|GIROFLEX)\b/],
+ ['Elétrico / eletrônico','Componente elétrico','Elétrica / eletrônica',/\b(FUSIVEL|FUSIVEIS|FUSE[S]?|RELE|RELAY|ELETRIC[AO]|ELECTRIC(?:AL)?|CHAVE GERAL|SIRENE (?:DE )?RE|BANDEIROLA)\b/],
  ['Suspensão','Componente de suspensão','Suspensão',/\b(SUSPENSAO|AMORTECEDOR(?:ES)?|SHOCK ABSORBER|SUSPENSION)\b/],
  ['Segurança / proteção','Equipamento de segurança','Segurança / proteção',/\b(CINTO DE SEGURANCA|SEAT BELT|EXTINTOR|SUPRESSAO INCENDIO|SUPRESSAO DE INCENDIO|FIRE SUPPRESSION)\b/],
- ['Perfuração / ar comprimido','Componente de perfuração','Perfuração / ar comprimido',/\b(COMPRESSOR DE AR|AIR COMPRESSOR|HASTE DE PERFURACAO|DRILL ROD|MASTRO DE PERFURACAO|DRILL BIT)\b/],
- ['Estrutura / acesso','Componente estrutural','Estrutura / acesso',/\b(ESCADA|CORRIMAO|GUARDA CORPO|CAB HANDRAIL|HANDRAIL|PARABRISA|WINDSHIELD)\b/],
+ ['Perfuração / ar comprimido','Componente de perfuração','Perfuração / ar comprimido',/\b(COMPRESSOR DE AR|AIR COMPRESSOR|HASTE DE PERFURACAO|DRILL ROD|MASTRO DE PERFURACAO|DRILL BIT|BROCA DE PERFURACAO|PUNHO DE PERFURACAO|ADAPTADOR DE HASTE)\b/],
+ ['Estrutura / acesso','Componente estrutural','Estrutura / acesso',/\b(ESCADA|CORRIMAO|GUARDA CORPO|CAB HANDRAIL|HANDRAIL|PARA ?BRISA|WINDSHIELD)\b/],
  ['Pós-tratamento / emissões','Fluido ARLA','Pós-tratamento / emissões',/\b(ARLA(?: 32)?|ADBLUE|DIESEL EXHAUST FLUID)\b/],
+ ['Motor diesel','','Fluido do motor diesel',/\b(?:OLEO|LUBRIFICANTE) (?:LUBR(?:IFICANTE)? )?(?:DO |DE )?MOTOR(?: DIESEL)?\b/],
+ ['Hidráulico','','Fluido hidráulico',/\b(?:OLEO|FLUIDO) (?:LUBR(?:IFICANTE)? )?HIDRAULIC[AO]\b/],
+ ['Transmissão / trem de força','','Fluido de transmissão',/\b(?:OLEO|FLUIDO) (?:LUBR(?:IFICANTE)? )?(?:DE |DA |DO )?(?:TRANSMISSAO|DIFERENCIAL|COMANDO FINAL|TREM DE FORCA)\b/],
+ ['Perfuração / ar comprimido','','Fluido de compressor de ar',/\b(?:OLEO|FLUIDO) (?:LUBR(?:IFICANTE)? )?(?:DE |DO )?COMPRESSOR DE AR\b/],
+ ['Implementos / FPS','Ferramenta de penetração','Implementos / FPS',/\b(?:PONTA DE PENETRACAO (?:DE |DA )?CACAMBA|PONTA DE CACAMBA)\b/],
+ ['Estrutura / acesso','Componente de acesso','Estrutura / acesso',/\b(?:DOBRADICA DE PORTA|FECHADURA DE PORTA|DEGRAU DE ESCADA)\b/],
+ ['Pneus / rodas','Componente de roda','Pneus / rodas',/\b(?:VALVULA DE PNEU|ANEL TRAVA (?:DE )?ARO)\b/],
+ ['', 'Filtro','Filtragem',/\bELEM(?:ENTO)? FILTR(?:ANTE)?\b/],
  ['', 'Filtro','Filtragem',/\b(FILTR[A-Z]*|FILTER|ELEMENTO FILTRANTE)\b/],
  ['', 'Mangueira','Mangueiras / conexões',/\b(HOSE|MANGUEIRAS?)\b/],
  ['', 'Vedação','Vedação',/\b(SEAL KIT|KIT SEAL|KIT (?:DE )?VEDAC[A-Z]*|O RING|ORING|RETENTOR|GASKET|JUNTA)\b/],
@@ -111,7 +121,9 @@ const materialRules=[
 const serviceRules=[
  ['Monitoramento de condição','Coleta / análise de óleo','Inspeção / diagnóstico',/\b(?:KIT (?:DE )?COLETA|FRASCO (?:DE )?COLETA|SERVICO.*ANALISE.*OLEO|AMOSTRA (?:DE )?OLEO)\b/],
  ['Sistemática / preventiva','Kit de preventiva','',/\bKIT\b.*\b(?:PREVENTIV[AO]|PM|MANUT(?:ENCAO)?)\b.*\b\d{2,5}\s*(?:H|HR|HRS|HS|HORAS)\b|\bKIT\b.*\bPREVENTIV[AO]\b/],
+ ['Intervenção técnica','Serviço de manutenção','',/\bSERV(?:ICO)?\b.*\b(?:MANUT(?:ENCAO)?|MANUTENCAO PREVENTIVA|MANUTENCAO CORRETIVA)\b/],
  ['Intervenção técnica','Reparo / reforma','Reparo / correção',/\bSERV(?:ICO)?\b.*\b(?:CONSERTO|REFORMA|RECUPERACAO|RETIFIC[A-Z]*|REPARO|RECAP[A-Z]*|VULCANIZ[A-Z]*)\b/],
+ ['','Serviço de fluidos / lubrificação','Serviço de fluidos / lubrificação',/\b(?:OLEO (?:LUBR(?:IFICANTE)? )?(?:(?:DE |DO |DA )?(?:MOTOR|TRANSMISSAO|DIFERENCIAL|COMANDO FINAL|COMPRESSOR DE AR)|HIDRAULIC[AO])|FLUIDO (?:HIDRAULIC[AO]|DE FREIO|DE ARREFECIMENTO)|LIQUIDO ARREF(?:ECIMENTO)?|COOLANT)\b/],
  ['Intervenção técnica','Reparação de pneus','Reparo / correção',/\b(?:REFIL|REMENDO|MANCHAO)\b.*\b(?:PNEU[S]?|CONSERTO)\b/]
 ];
 const auxiliary=/\b(SEAL|VEDAC[A-Z]*|GASKET|JUNTA|BOLT|PARAF[A-Z]*|NUT|PORCA|WASHER|ARRUELA|O RING|ORING|KIT|REPAIR|REPARO)\b/;
@@ -122,16 +134,20 @@ const unknownSys=o=>!o.system||o.system==='Não identificado';
 const unknownComp=o=>!o.component||o.component==='Não identificado';
 const setUnique=a=>[...new Set(a.filter(Boolean))];
 function signature(value){
- const d=E.norm(value),raw=materialRules.filter(x=>x[3].test(d));
+ const d=E.norm(value),isFilter=/\b(?:FILT[A-Z]*|FILTER|ELEM(?:ENTO)? FILTR(?:ANTE)?)\b/.test(d),raw=materialRules.filter(x=>x[3].test(d)&&!(isFilter&&x[2].startsWith('Fluido'))&&!(x[1]==='Radiador'&&/\bADITIVO RADIADOR\b/.test(d)));
  const specific=raw.filter(x=>x[0]);
  // Air-conditioning and engine intake are distinctly named; don't conflate a split abbreviation.
  let hits=specific.length?specific:raw;
  if(specific.some(x=>x[0]==='Cabine / climatização')&&/\bAR COND\b/.test(d))hits=hits.filter(x=>x[0]!=='Admissão / ar do motor');
- const aux=auxiliary.test(d),svc=serviceRules.filter(x=>x[3].test(d));
+ const aux=auxiliary.test(d),svc=serviceRules.filter(x=>x[3].test(d)&&!(x[1]==='Serviço de fluidos / lubrificação'&&isFilter));
  let systems=setUnique(hits.map(x=>x[0])),components=aux?setUnique(hits.map(x=>x[1]).filter(x=>['Filtro','Vedação'].includes(x))):setUnique(hits.map(x=>x[1]));
  if(aux&&/\b(?:SEAL|VEDAC[A-Z]*|GASKET|JUNTA|O RING|ORING|RETENTOR)\b/.test(d))components=['Vedação'];
- const scopes=setUnique([...svc.map(x=>x[1]),...hits.map(x=>x[2])]);
- return {systems,components,scopes,natures:setUnique(svc.map(x=>x[0])),actions:setUnique(svc.map(x=>x[2])),generic:generic.test(d)&&!systems.length&&!svc.length,auxiliary:aux};
+ const scopes=setUnique([...svc.filter(x=>x[1]!=='Serviço de fluidos / lubrificação'||!hits.length).map(x=>x[1]),...hits.map(x=>x[2])]);
+ // The part's function suggests an activity family, not a replacement or completed job.
+ // Never turn a generic seal kit or hardware into a claim of component replacement.
+ const inferredActions=svc.map(x=>x[2]);
+ if(!inferredActions.some(Boolean)&&components.includes('Filtro'))inferredActions.push('Serviço de filtragem');
+ return {systems,components,scopes,natures:setUnique(svc.map(x=>x[0])),actions:setUnique(inferredActions),generic:generic.test(d)&&!systems.length&&!svc.length,auxiliary:aux};
 }
 function materialRank(o,r){
  if(!r.description||r.quantityConflict||!(r.required>0||r.reduced>0))return {rank:0,mode:'Sem quantidade consistente'};
@@ -203,6 +219,7 @@ function enrichMaterials(orders,rel){
   const primary=materialEvidence.filter(m=>m.rank>=2),secondary=materialEvidence.filter(m=>m.rank===1);
   const materialSystems=setUnique(primary.flatMap(m=>m.systems)),secondarySystems=setUnique(secondary.flatMap(m=>m.systems));
   const materialParts=setUnique(primary.flatMap(m=>m.components)),materialScopes=setUnique(primary.flatMap(m=>m.scopes)),materialNatures=setUnique(primary.flatMap(m=>m.natures)),materialActions=setUnique(primary.flatMap(m=>m.actions));
+  if(materialActions.length===2&&materialActions.includes('Serviço de filtragem')&&materialActions.includes('Serviço de fluidos / lubrificação'))materialActions.splice(0,materialActions.length,'Serviço de fluidos e filtros');
   const assoc=primary.filter(m=>m.history),counts=new Map();for(const m of assoc){const a=counts.get(m.history.system)||new Map();a.set(key(m.material),m.history);counts.set(m.history.system,a)}
   const historySystems=[...counts].filter(([,a])=>a.size>=2||[...a.values()].some(h=>h.agree>=20&&h.purity>=.95)).map(([s])=>s);
   const kit=kitEvidence(o,materialCodes,ki);
@@ -232,6 +249,13 @@ function enrichMaterials(orders,rel){
     else if(materialNatures.length===1&&!noteNatures.length&&!o.materialConflict){assign('nature',materialNatures[0],'MB24');o.rule='Natureza provável por material / serviço MB24';}
     else if(kit&&!noteNatures.length&&!materialNatures.length&&!o.materialConflict){assign('nature','Sistemática / preventiva','Kit por frota');o.rule='Assinatura de kit por frota; não comprova execução';}
     else if(!noteNatures.length&&!materialNatures.length&&!o.materialConflict&&(materialSystems.length||materialParts.length)&&primary.some(m=>m.components.length||m.systems.length)){assign('nature','Intervenção técnica','MB24');o.rule='Escopo técnico provável por materiais associados';}
+   }
+   // Administrative fallback (local PM convention). It cannot manufacture a failure,
+   // intervention, component, or execution. Explicit evidence always has priority.
+   if(o.nature==='Não classificada'&&!o.conflict&&!o.materialConflict&&!noteNatures.length&&!materialNatures.length&&!kit&&
+      E.norm(o.type)==='PM01'&&text(o.activity).padStart(3,'0')==='001'){
+    assign('nature','Corretiva provável (SAP)','PM01 + 001');
+    o.rule='Tipo PM01 + atividade 001: contexto administrativo provável; sem natureza técnica comprovada';
    }
    if(o.symptom==='Não informado'&&!o.negatedSymptoms?.length&&noteSymptoms.length===1&&!o.materialConflict){assign('symptom',noteSymptoms[0],'IW29');o.symptoms=[o.symptom];}
    if(o.intervention==='Não informada'&&!o.materialConflict){if(noteActions.length===1){assign('intervention',noteActions[0],'IW29');o.interventions=[o.intervention];}
