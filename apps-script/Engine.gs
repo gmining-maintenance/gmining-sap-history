@@ -419,7 +419,7 @@ var HI = (() => {
     const res=rows(input.res).map(r=>({order:id(g(r,'Ordem')),reservation:id(g(r,'Nº reserva')),item:txt(g(r,'Item da reserva')),code:id(g(r,'Material')),desc:txt(g(r,'Texto breve material')),red:num(g(r,'Quantidade reduzida')),balance:num(g(r,'Quantidade diferença')),deleted:yes(g(r,'Item foi eliminado')),final:yes(g(r,'Com registro final')),need:date(g(r,'Data da necessidade'))}));const byRes=uniqueMap(res,r=>r.order);
     // Só aprende com ordens ANTERIORES com texto técnico inequívoco, por ativo/frota + código SAP.
     // Nunca propaga por semelhança de material nem usa a própria ordem/dia na calibração.
-    const results=[],last=new Map(),learn=new Map(),pendingLearn=[];let learnedDay='';
+    const results=[],last=new Map(),learn=new Map();let pendingLearn=[],learnedDay='';
     function learnKey(scope,k,code){return JSON.stringify([scope,k,code])}
     function train(scope,k,code,sys){if(!k||!code)return;const key=learnKey(scope,k,code);if(!learn.has(key))learn.set(key,new Map());const m=learn.get(key);m.set(sys,(m.get(sys)||0)+1)}
     function candidate(scope,k,code,min){const m=learn.get(learnKey(scope,k,code));if(!m||m.size!==1)return '';const [sys,count]=[...m.entries()][0];return count>=min?sys:''}
@@ -428,7 +428,7 @@ var HI = (() => {
     function flSystem(fl){if(!/^1412[- ]/.test(fl))return '';const parts=fl.split('-').slice(4).reverse();for(const x of parts)if(flCodes[x])return flCodes[x];return ''}
 
     for(const o of [...osMap.values()].sort((a,b)=>a.start.localeCompare(b.start)||a.id.localeCompare(b.id))){
-      if(o.start!==learnedDay){for(const x of pendingLearn.splice(0))if(learnedDay&&o.start){train('TAG',x.t,x.code,x.sys);train('FROTA',x.fleet,x.code,x.sys)}learnedDay=o.start}
+      if(o.start!==learnedDay){const future=[];for(const x of pendingLearn){if(o.start&&x.end<o.start){train('TAG',x.t,x.code,x.sys);train('FROTA',x.fleet,x.code,x.sys)}else future.push(x)}pendingLearn=future;learnedDay=o.start}
       const ident=resolve(o.t,o.eq,o.fl), t=ident.t,a=t?getAsset(t):null,d=dims(a),conf=[],ev=[], candidates=[], components=[],noteIds=new Set(o.note?[o.note]:[]), c=A.classify(o.desc,o.type,o.activity,o.plan,o.assembly);
       if(ident.conf)conf.push(ident.conf);if(dup.has(o.id))conf.push('OS duplicada: primeira linha mantida');if(a?.conf.length)conf.push(...a.conf);if(c.conflict)conf.push('Texto com natureza ou sintomas incompatíveis');
       let nature=c.nature,intervention=c.intervention,symptom=c.symptom;
@@ -461,7 +461,7 @@ var HI = (() => {
       const choose=(list,key)=>{let x=list.filter(e=>e[key].length);if(!x.length)return {value:'Não identificado',confidence:'Insuficiente'};const top=Math.max(...x.map(e=>e.rank)),p=distinct(x.filter(e=>e.rank===top).flatMap(e=>e[key])),all=distinct(x.flatMap(e=>e[key]));if(p.length>1)return {value:'Múltiplos '+(key==='systems'?'sistemas':'componentes'),confidence:'Ambígua'};if(all.some(s=>s!==p[0]))conf.push('Evidências '+key+' divergentes: '+all.join(' / '));return {value:p[0],confidence:distinct(x.filter(e=>e[key].includes(p[0])).map(e=>e.source.replace(/ .*/,''))).length>1?'Convergente (fontes relacionadas)':x.find(e=>e.rank===top).source}};
       const system=choose(candidates,'systems'),component=choose(components,'components');
       if(ident.conf){system.confidence='Identidade conflitante'}else if(conf.some(x=>x.startsWith('Evidências systems')))system.confidence='Conflitante';
-      if(t&&o.start&&!conf.length&&stageForTrain(o.status)&&v.systems.length===1&&system.value===v.systems[0])for(const r of [...new Map(reduced.map(x=>[x.code,x])).values()]){const sig=R.signature(r.desc);if(r.code&&!sig.generic&&!sig.auxiliary)pendingLearn.push({t,fleet:d.fleet,code:r.code,sys:system.value})}
+      if(t&&o.start&&o.end&&o.end>=o.start&&!conf.length&&stageForTrain(o.status)&&v.systems.length===1&&system.value===v.systems[0])for(const r of [...new Map(reduced.map(x=>[x.code,x])).values()]){const sig=R.signature(r.desc);if(r.code&&!sig.generic&&!sig.auxiliary)pendingLearn.push({t,fleet:d.fleet,code:r.code,sys:system.value,end:o.end})}
       if(a&&known(system.value)){const compatible=(cByAsset.get(t)||[]).filter(x=>x.systems.includes(system.value));if(compatible.length)ev.push('Topologia atual COMP: '+distinct(compatible.map(x=>x.kind)).slice(0,5).join(', ')+' (contexto, não instalação histórica)')}
       const stage=A.status(o.status),failure=nature==='Indício de falha'&&stage!=='Não executada / cancelada'&&!conf.length&&known(system.value)&&known(symptom)&&!!o.start;
       let repeat=false;if(failure&&t){const rk=JSON.stringify([t,system.value,symptom]),prev=last.get(rk),gap=diff(o.start,prev);repeat=gap!==null&&gap>=0&&gap<=30;last.set(rk,o.start)}

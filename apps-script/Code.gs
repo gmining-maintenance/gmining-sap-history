@@ -87,7 +87,7 @@ function atualizarAnalise(){
 function obterPainel(){
  const cfg=config_(),b=book_(cfg),audit=sheet_(b,'AUDITORIA'),status=audit.getLastRow()>=2?audit.getRange(2,1,1,4).getDisplayValues()[0]:[];
  if(status[2]!=='CONCLUÍDO')return {ready:false,state:status[2]||'SEM ATUALIZAÇÃO'};
- function read(n){const s=sheet_(b,n),nr=s.getLastRow(),w=HI.schema[n].length;if(nr<2)return [];return s.getRange(2,1,nr-1,w).getDisplayValues()}
+ function read(n){const s=sheet_(b,n),nr=s.getLastRow(),w=HI.schema[n].length;if(nr<2)return [];return s.getRange(2,1,nr-1,w).getValues().map(r=>r.map(v=>v instanceof Date?Utilities.formatDate(v,'America/Sao_Paulo','yyyy-MM-dd'):v))}
  const assets=read('PAINEL_ATIVOS'),systems=read('SISTEMAS_ATIVOS');
  const after=audit.getRange(2,1,1,4).getDisplayValues()[0];if(after.join('|')!==status.join('|'))return {ready:false,state:'ATUALIZAÇÃO EM ANDAMENTO'};
  return {ready:true,stamp:status[0],assets,systems}

@@ -20,3 +20,15 @@ assert.equal(a[13],-100);assert.equal(a[16],1);assert.equal(a[17],1);assert.equa
 assert.equal(o.FATO_OS.length,7);assert.equal(o.FATO_OS.reduce((s,r)=>s+(r[22]||0),0),213);
 for(const [name,rs] of Object.entries(o))for(const row of rs)assert.equal(row.length,HI.schema[name].length,name);
 console.log('PASS: vínculos exatos e temporais, classificação, MB24, conflito de identidade, PM, vida, SOS, recorrência, FMEA e reconciliação de custos.');
+
+const history={pm:input.pm,orders:[input.orders[0]],res:[input.res[0]]};
+const add=(ord,start,end,desc)=>{history.orders.push([ord,'','111-001','10001',desc,'PM01','001',start,end,'ENCE',1]);history.res.push([ord,ord,40000088,'ACOPLAMENTO 983',1,0,'','X'])};
+add(80001,'2026-10-01','2026-10-02','REPARAR TRANSMISSAO');
+add(80002,'2026-10-02','2026-10-03','REPARAR TRANSMISSAO');
+add(80003,'2026-10-03','2026-10-06','REPARAR TRANSMISSAO');
+add(80004,'2026-10-04','2026-10-04','');
+add(80005,'2026-10-07','2026-10-07','');
+const hist=Object.fromEntries(HI.build(history,asOf).FATO_OS.map(r=>[r[0],r]));
+assert.equal(hist[80004][13],'Não identificado','não treinar com OS que termina no futuro');
+assert.equal(hist[80005][13],'Transmissão / trem de força','associação histórica somente após 3 OS anteriores');
+console.log('PASS: calibração material/ativo sem uso de OS encerradas após ordem-alvo.');
