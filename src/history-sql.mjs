@@ -1,5 +1,5 @@
 /* SQL contract: only fixed identifiers, parameterized filter values. */
-export const dimensions=['type','activity','nature','stage','usr','family','asset','system','component','symptom','intervention','confidence','priorityText','workCenter','planner','currency'];
+export const dimensions=['type','activity','nature','stage','usr','family','asset','system','component','symptom','intervention','confidence','materialConfidence','technicalScope','materialContext','priorityText','workCenter','planner','currency'];
 export const dates=['entry','planned','released','closed','actualStart','actualEnd'];
 export const missing='Não informado';
 export function buildWhere({dateField='entry',from='',to='',q='',selected={}}={}){
@@ -33,3 +33,4 @@ export function pivotQuery(filters,dimension,metric){
   const currency=metric==='count'||dimension==='currency'?'':', "currency"';
   return {sql:'SELECT "'+dimension+'" AS label'+currency+', '+expr+' AS value'+extra+' FROM orders'+where+' GROUP BY "'+dimension+'"'+currency+' ORDER BY value DESC NULLS LAST, label'+currency,params};
 }
+

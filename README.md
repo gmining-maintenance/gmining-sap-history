@@ -169,3 +169,48 @@ ou prontidão do serviço. Estes indicadores exigem dados de estoque e movimento
 As datas de diferentes extrações podem não coincidir; use snapshots alinhados.
 A consulta DuckDB da v0.9 permanece no grão de ordem; o cruzamento relacional
 é montado em memória, com índices de chaves e semijunções.
+
+
+### v1.1 — Classificação multifonte e inteligência de materiais
+
+A classificação automática considera o texto da IW39, as notas vinculadas da
+IW29, as descrições e códigos MB24 e, opcionalmente, a planilha de kits local
+(abas FROTAS com TAG/FROTA e KITS PMS com FROTA/PM/COD SAP/DESCRIÇÃO/QUANTIDADE).
+Não há BOM, códigos de material, registros reais ou modelos corporativos embutidos.
+
+- A natureza **Corretiva declarada** reconhece texto corretivo explícito sem
+  confundi-lo com indício de falha. Novos termos e abreviações cobrem sistemas,
+  componentes e ações; grafias corrigidas permanecem auditáveis.
+- A MB24 constitui evidência do escopo provável: linha eliminada com redução
+  positiva em histórico não é descartada; eliminação sem redução em OS
+  encerrada é evidência secundária, não preenche classificação sozinha;
+  cancelamentos preservam intenção e não recebem inferências de execução.
+  Redução não é confirmação de consumo físico.
+- O classificador privilegia componentes específicos, separa consumíveis
+  genéricos e não infere substituição de uma montagem a partir de um kit
+  auxiliar. Conflitos não sobrescrevem texto explícito. Ordens com vários
+  sistemas de materiais preservam essa multiplicidade.
+- Notas com texto idêntico ao da OS não contam como corroboracão independente;
+  natureza, sistema, componente, sintoma e ação da nota podem preencher lacunas
+  quando não há conflito. As negações explícitas não são convertidas em falhas.
+- A assinatura de preventiva por frota usa códigos distintos: pelo menos três
+  itens coincidentes, 80% do kit e 70% dos itens da ordem. Não compara UMs ou
+  quantidades nem confirma execução. Empates de intervalo são exibidos.
+- Associação histórica local por família e código: apenas ordens encerradas
+  com sistema explícito no texto, sem conflito; no mínimo oito ordens
+  concordantes, proporção de concordância de 90% e dois ativos distintos.
+  Para preencher um sistema ausente, exige dois códigos concordantes ou um
+  código com pelo menos vinte ordens concordantes e 95% de concordância.
+  Não treina com suas próprias inferências, não transmite o modelo e não
+  interpreta a proporção como acurácia clínica ou probabilidade calibrada.
+- Em Inteligência multifonte, os indicadores antes/depois comparam o
+  classificador textual desta versão ao cruzamento das fontes no mesmo
+  recorte. Há visões de ordens enriquecidas, conflitos, kits e materiais
+  ainda pendentes. Os filtros gerais e a consulta SQL suportam confiança,
+  contexto da OS e escopo material. A exportação geral inclui as evidências
+  MB24/IW29 em abas separadas, além da assinatura de kits, quando carregadas.
+
+Os dados e o modelo ficam em memória no navegador. A classificação não
+substitui a revisão técnica, o histórico de movimentos ou a comprovação de
+execução. A interpretação de reserva para aprovisionamento permanece
+independente da interpretação de escopo histórico.

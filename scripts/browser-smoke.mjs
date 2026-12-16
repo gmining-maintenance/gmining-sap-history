@@ -74,8 +74,24 @@ try{
  assert.equal(XLSX.utils.sheet_to_json(relationalBook.Sheets.Notas).length,2);
  assert.equal(XLSX.utils.sheet_to_json(relationalBook.Sheets.Reservas).length,2);
  assert.equal(XLSX.utils.sheet_to_json(relationalBook.Sheets.Vinculos).length,2);
+ // Multi-source inference and audit export using only synthetic data.
+ const inferOrders=XLSX.utils.book_new(),inferReservations=XLSX.utils.book_new(),inferKits=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(inferOrders,XLSX.utils.aoa_to_sheet([['Ordem','Texto breve','Tipo de ordem','Status do sistema','Campo de ordenação','Equipamento'],['01','Serviço','PM01','ENTE','001-001','01'],['02','MANUTENÇÃO CORRETIVA','PM01','ENTE','001-001','01'],['03','Serviço','PM01','NEXE','001-001','01']]),'Orders');
+ const rh=['Nº reserva','Ordem','Material','Texto breve material','Unid.medida básica','Qtd.necessária','Quantidade diferença','Quantidade reduzida','Qtd. UM registro','Permitido movimento','Item foi eliminado','Com registro final'];
+ XLSX.utils.book_append_sheet(inferReservations,XLSX.utils.aoa_to_sheet([rh,['100','01','101','FILTR 101','EA',1,0,1,1,'','X',''],['100','01','102','FILTR 102','EA',1,0,1,1,'','X',''],['100','01','103','FILTR 103','EA',1,0,1,1,'','X',''],['101','02','104','ALTERNADOR','EA',1,0,1,1,'','X',''],['102','03','104','ALTERNADOR','EA',1,0,1,1,'','X','']]),'Reservations');
+ XLSX.utils.book_append_sheet(inferKits,XLSX.utils.aoa_to_sheet([['TAG','FROTA'],['001-001','Synthetic fleet']]),'FROTAS');
+ XLSX.utils.book_append_sheet(inferKits,XLSX.utils.aoa_to_sheet([['FROTA','PM','COD SAP','DESCRIÇÃO','QUANTIDADE'],['Synthetic fleet','500','101','Filtro de combustível',1],['Synthetic fleet','500','102','Filtro de ar',1],['Synthetic fleet','500','103','Filtro de óleo do motor',1]]),'KITS PMS');
+ await page.locator('#files').setInputFiles([upload('orders.xlsx',inferOrders),upload('reservations.xlsx',inferReservations),upload('kits.xlsx',inferKits)]);await page.locator('#load').click();await page.locator('#workspace').waitFor({state:'visible',timeout:120000});
+ assert.match(await page.locator('#summary').textContent(),/3 itens de kits/);
+ await page.locator('[data-tab=materialIntel]').click();await page.locator('#tableTitle').filter({hasText:'Ordens enriquecidas'}).waitFor({state:'visible'});
+ assert.equal(await page.locator('#table tbody tr').count(),2);
+ await page.locator('#intelView').selectOption('kits');await page.locator('#tableTitle').filter({hasText:'Assinaturas de kits'}).waitFor({state:'visible'});assert.equal(await page.locator('#table tbody tr').count(),1);
+ await page.locator('#f_nature').selectOption('Corretiva declarada');await page.locator('#filtered').filter({hasText:'1 de 3'}).waitFor({state:'visible'});
+ const evidenceDownload=page.waitForEvent('download');await page.locator('#export').click();const evidenceBook=XLSX.readFile(await (await evidenceDownload).path());
+ const evidence=XLSX.utils.sheet_to_json(evidenceBook.Sheets.Evidencias_MB24);assert.equal(evidence.length,1);assert.equal(evidence[0].mode,'Histórica · eliminada com redução');assert.equal(evidence[0].description,'ALTERNADOR');
  await page.locator('#clear').click();assert.equal(await page.locator('#workspace').isVisible(),false);await page.reload();assert.equal(await page.locator('#workspace').isVisible(),false);assert.equal(await page.locator('#summary').textContent(),'Nenhum arquivo carregado.');
  assert.deepEqual(external,[],'External requests');assert.deepEqual(errors,[],'Unhandled page errors');
  console.log('PASS: upload required, Excel total excluded, worker import, WASM SQL, filters, currency isolation, clear/reload, no external network.');
 }finally{await browser?.close();await new Promise(r=>server.close(r))}
+
 
