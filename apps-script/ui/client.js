@@ -37,7 +37,7 @@ function initFilters(){for(const x of [...$('filters').querySelectorAll('[data-d
 function filters(){const f={from:$('from').value,to:$('to').value,q:norm($('q').value)};for(const k of Object.keys(dims))f[k]=$('f-'+k)?.value||'';return f}
 function schedule(){page=0;clearTimeout(timer);timer=setTimeout(render,120)}
 function filter(k,v){const s=$('f-'+k);if(s&&[...s.options].some(o=>o.value===v)){s.value=v;navigate('orders')}}
-function navigate(t){tab=t;page=0;searchRelation='';$('title').textContent=titles[t][0];$('subtitle').textContent=titles[t][1];for(const b of $('nav').querySelectorAll('button')){b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')}if(data)render()}
+function navigate(t){const changed=tab!==t;tab=t;page=0;searchRelation='';if(changed&&data){$('kpis').replaceChildren();$('content').replaceChildren(el('p','Consultando a visão…','empty'))}$('title').textContent=titles[t][0];$('subtitle').textContent=titles[t][1];for(const b of $('nav').querySelectorAll('button')){b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-current',b.dataset.tab===t?'page':'false')}if(data)render()}
 function detailOS(id){detail=id;assetDetail='';navigate('dossier')}
 function detailAsset(tag){assetDetail=tag;detail='';navigate('dossier')}
 function kpi(label,value,desc='',color=''){const x=el('div',null,'kpi');add(x,el('label',label),el('b',fmt(value),color),el('small',desc));$('kpis').append(x)}
