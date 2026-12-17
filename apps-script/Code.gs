@@ -92,3 +92,61 @@ function obterPainel(){
  const after=audit.getRange(2,1,1,4).getDisplayValues()[0];if(after.join('|')!==status.join('|'))return {ready:false,state:'ATUALIZAÇÃO EM ANDAMENTO'};
  return {ready:true,stamp:status[0],assets,systems}
 }
+
+// Browser Workstation v2: read-only, bounded, allowlisted pages. Local files never
+// pass through this API. No IDs, arbitrary tabs, columns or queries from client.
+const HI_UPLOAD_FIELDS={
+ orders:['Ordem','Nota','Campo de ordenação','Equipamento','Texto breve','Tipo de ordem','Tipo atividad.manut.','Data de entrada','Data-base do início','Data de conclusão','Status do sistema','Custos tot.reais','Total real','Local de instalação','Denominação do loc.instalação','Denominação do conjunto','Plano de manutenção','Denominação do objeto técnico','Moeda','Custos totais plan.','Total planejado','Centro de trabalho','CenTrabalho princ.','Prioridade','Status usuário','Início programado','Data de modif.mestre ordens'],
+ notes:['Nota','Ordem','Campo de ordenação','Equipamento','Descrição','Tipo de nota','Data da nota','Criado em','Status do sistema','Local de instalação','Denominação do conjunto','Status usuário','Prioridade','Denominação do objeto técnico','Conjunto','Modificado em'],
+ res:['Nº reserva','Item da reserva','Ordem','Material','Texto breve material','Unid.medida básica','Qtd.necessária','Quantidade diferença','Quantidade reduzida','Item foi eliminado','Com registro final','Permitido movimento','Data da necessidade','Qtd. UM registro']
+};
+function sessionSpecs_(){
+ const a=HI_SOURCE.map(([key,role,tab,fields])=>({key,role,tab,fields:fields.split(','),required:fields.split(','),kind:'context'}));
+ a.find(x=>x.key==='sosOrders').kind='orders';a.find(x=>x.key==='sosNotes').kind='notes';
+ a.push(
+   {key:'baseOrders',role:'BASE',tab:'SAP_ORDENS',fields:HI_UPLOAD_FIELDS.orders,required:['Ordem','Texto breve','Tipo de ordem'],kind:'orders'},
+   {key:'baseNotes',role:'BASE',tab:'SAP_NOTAS',fields:HI_UPLOAD_FIELDS.notes,required:['Nota','Ordem','Descrição'],kind:'notes'},
+   {key:'baseRes',role:'BASE',tab:'SAP_RESERVAS',fields:HI_UPLOAD_FIELDS.res,required:['Nº reserva','Ordem','Material','Qtd.necessária','Quantidade diferença','Quantidade reduzida'],kind:'res'},
+   {key:'rawOrders',role:'SOS',tab:'RAW_SAP_OS_IMPORT',fields:HI_UPLOAD_FIELDS.orders,required:['Ordem','Texto breve','Tipo de ordem','Data-base do início'],kind:'orders'},
+   {key:'rawNotes',role:'SOS',tab:'RAW_SAP_BACKLOG_IMPORT',fields:HI_UPLOAD_FIELDS.notes,required:['Nota','Ordem','Descrição'],kind:'notes'},
+   {key:'terms',role:'BASE',tab:'MAPA_TERMOS',fields:HI.schema.MAPA_TERMOS,required:HI.schema.MAPA_TERMOS,kind:'context'},
+   {key:'fmea',role:'BASE',tab:'FMEA_REFERENCIAS',fields:HI.schema.FMEA_REFERENCIAS,required:HI.schema.FMEA_REFERENCIAS,kind:'context'}
+ );return a
+}
+function sessionBook_(role,cfg,cache){
+ if(!cache[role])cache[role]=SpreadsheetApp.openById(cfg['HI_'+role+'_ID']);return cache[role]
+}
+function sessionContract_(spec,cfg,cache){
+ const s=sheet_(sessionBook_(spec.role,cfg,cache),spec.tab),norm=globalThis.SAPAnalytics.norm,h=header_(s).map(norm);
+ const missing=spec.required.filter(x=>!h.includes(norm(x)));if(missing.length)throw Error('Colunas obrigatórias ausentes: '+missing.join(', '));
+ const cols=spec.fields.map(f=>({f,c:h.indexOf(norm(f))+1})).filter(x=>x.c>0);
+ const count=Math.max(0,s.getLastRow()-1);
+ // No content (not even unknown columns) is sent except allowlisted columns.
+ return {s,cols,count,header:cols.map(x=>x.f)}
+}
+function obterFontesSessao(){
+ const cfg=config_(),cache={},sources=[];
+ for(const spec of sessionSpecs_()){
+  const {key,role,tab,kind}=spec;
+  try{const c=sessionContract_(spec,cfg,cache);sources.push({key,role,tab,kind,ready:true,rows:c.count,header:c.header})}
+  catch(e){sources.push({key,role,tab,kind,ready:false,rows:null,error:'Aba ou contrato indisponível: '+tab})}
+ }return {sources,asOf:Utilities.formatDate(new Date(),'America/Sao_Paulo',"yyyy-MM-dd'T'HH:mm:ss"),pageSize:2000}
+}
+function lerPaginaSessao(sourceKey,offset,expectedRows,expectedHeader){
+ const spec=sessionSpecs_().find(s=>s.key===sourceKey);if(!spec)throw Error('Fonte não autorizada.');
+ if(!Number.isInteger(offset)||offset<0||!Number.isInteger(expectedRows)||expectedRows<0||!Array.isArray(expectedHeader))throw Error('Parâmetros inválidos.');
+ const c=sessionContract_(spec,config_(),{});
+ if(c.count!==expectedRows||c.header.join('|')!==expectedHeader.join('|'))throw Error('Fonte alterada desde a consulta inicial. Recarregue o catálogo.');
+ if(offset>c.count)throw Error('Página fora do intervalo.');
+ const length=Math.min(2000,c.count-offset);
+ if(!length)return {rows:[],next:offset,total:c.count};
+ const sorted=c.cols.map((x,i)=>({...x,i})).sort((a,b)=>a.c-b.c),groups=[];
+ for(const p of sorted){const prev=groups[groups.length-1];if(prev&&p.c===prev[prev.length-1].c+1)prev.push(p);else groups.push([p])}
+ const rows=Array.from({length},()=>Array(c.cols.length).fill(''));
+ for(const group of groups){
+  const values=c.s.getRange(offset+2,group[0].c,length,group.length).getValues();
+  for(let r=0;r<length;r++)for(let j=0;j<group.length;j++){
+   const v=values[r][j];rows[r][group[j].i]=v instanceof Date?Utilities.formatDate(v,'America/Sao_Paulo','yyyy-MM-dd'):v
+  }
+ }return {rows,next:offset+length,total:c.count}
+}

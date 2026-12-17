@@ -51,3 +51,23 @@ O bloco inicial de Engine.gs incorpora o classificador genérico do History Inte
 ## Testes
 `node apps-script/tests/engine.test.cjs` (a partir da raiz do repositório).
 `node apps-script/tests/benchmark.cjs <IW38.json> <IW29.json> <MB24.json>` para benchmark local opcional; jamais versionar exportes nem resultados com dados reais.
+
+## v2 — Estação analítica History Intelligence
+
+A interface web original de contexto foi substituída por um dashboard em preto/dourado no padrão Fault Intelligence, com Visão Geral, Ordens IW38/IW39, Backlog IW29, Materiais MB24, Frota / Ativos, Sistemas, Dossiê e Auditoria. A análise de sessão e filtros é local ao navegador. Não é necessário gravar os exportes em planilhas ou em servidores.
+
+### Publicação
+
+1. Mantenha os quatro IDs corporativos nas propriedades existentes do script. **Não coloque IDs, arquivos SAP ou dados reais no GitHub.**
+2. Atualize os arquivos completos `Code.gs`, `Engine.gs` e `Index.html` no projeto Apps Script existente. O Index é gerado por `node apps-script/ui/build-ui.cjs`; não copie separadamente os fragmentos em `ui/`.
+3. Em Gerenciar implantações, crie nova versão do Web App mantendo a política de acesso corporativa já aprovada. Não exponha o Web App anonimamente nem amplie permissões.
+4. Aguarde o Pages publicar o bundle `vendor/duckdb.mjs` v2 da branch main (workflow pages.yml). O navegador importa exclusivamente bibliotecas estáticas por HTTPS. As consultas SQL usam DuckDB-WASM em memória, com worker single-thread. O Apps Script atua como ponte paginada de leitura autorizada. O status do motor indica DuckDB ativo ou fallback JavaScript; testar na implantação real, pois a política de iframe/CSP pode bloquear workers.
+5. Para carregar: consulte fontes corporativas; selecione arquivo local ou aba corporativa de OS (prioridade base preenchida, importação RAW do SOS, espelho normalizado), notas e MB24. Se não existir MB24 na base, selecione seu snapshot local. XLSX/XLS dependem do bundle SheetJS estático; CSV/TSV são lidos diretamente. Apenas uma aba compatível por arquivo e um snapshot MB24 por sessão.
+6. A integração PM Forecast, Componentes, SOS e tabelas de regras/FMEA usa fontes permitidas, reportando indisponibilidades na auditoria. A aplicação verifica cabeçalhos e número de linhas a cada página; alterações com a mesma altura não são detectadas, portanto prefira exportes estáveis durante a carga.
+7. O painel é uma sessão temporária: atualizar ou fechar a página descarta os dados. Exportar visão CSV é uma ação local e explícita. O botão Limpar sessão encerra os workers. A rotina histórica do menu `atualizarAnalise()` permanece independente, não persiste os uploads da estação.
+
+**Método:** ordens deduplicadas; notas deduplicadas por ID e vinculadas em ambas as direções SAP; reservas preservadas por linha. Sem posição de reserva não unir snapshots. Filtros relacionais por existência (sem duplicar valores de OS); órfãos disponíveis em escopo independente. Soma de material por código+UM e custo por moeda. PM01 e redução MB24 são indícios, não prova de falha ou consumo físico. Contexto de condição atual não é retroativamente atribuído a ordens antigas. Sem dados não equivale a zero.
+
+**Testes:** `node apps-script/tests/engine.test.cjs`, `node apps-script/tests/session.test.cjs`, `node apps-script/ui/build-ui.cjs --check`. Teste de interface com `node apps-script/tests/browser-smoke.cjs --duck` após instalar dependências, gerar vendor e instalar Chromium com Playwright (também exigido pelo workflow Pages). O teste usa somente dados sintéticos.
+
+Documentação técnica: [HTML Service restrictions](https://developers.google.com/apps-script/guides/html/restrictions), [DuckDB WASM](https://duckdb.org/docs/stable/clients/wasm/instantiation), [DuckDB WASM deployment](https://duckdb.org/docs/stable/clients/wasm/deploying_duckdb_wasm).
