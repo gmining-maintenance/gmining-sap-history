@@ -915,7 +915,7 @@ const state={group:'all',q:'',page:0,selected:C.featured[0],scope:'auto',view:'l
 let assetsPromise=null, instances=[],drawVersion=0,env=null;
 const el=(tag,t,cls)=>{const x=document.createElement(tag);if(t!=null)x.textContent=String(t);if(cls)x.className=cls;return x}, add=(p,...x)=>(p.append(...x),p), button=(s,fn,cls)=>{const b=el('button',s,cls);b.type='button';b.onclick=fn;return b}, fmt=v=>v==null?'—':typeof v==='number'?v.toLocaleString('pt-BR',{maximumFractionDigits:2}):String(v), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const compact=v=>typeof v==='number'?Intl.NumberFormat('pt-BR',{notation:'compact',maximumFractionDigits:1}).format(v):v, clip=(s,n=32)=>String(s).length>n?String(s).slice(0,n-1)+'…':String(s);
-function labelInput(name,node){return add(el('label',name),node)}
+function labelInput(name,node){node.setAttribute('aria-label',name);return add(el('label',name),node)}
 function select(items,value,change){let s=el('select');for(const [v,t] of items)s.append(new Option(t,v));s.value=value;s.onchange=()=>change(s.value);return s}
 function downloadUri(uri,name){const a=el('a');a.href=uri;a.download=name;document.body.append(a);a.click();a.remove()}
 function removeGraphs(){drawVersion++;for(const item of instances){item.observer?.disconnect();try{item.chart.dispose()}catch{}}instances=[]}

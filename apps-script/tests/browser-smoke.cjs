@@ -30,7 +30,7 @@ const csv=(name,text)=>({name,mimeType:'text/csv',buffer:Buffer.from(text)});
  await p.locator('#studioSearch').fill('Custo real SAP informado · Sistema');
  await p.locator('.studio-card[data-analysis-id="actual:system"]').click();
  await p.waitForSelector('.studio-analysis[data-analysis-id="actual:system"]');
- const unit=p.locator('.studio-analysis').getByLabel('Moeda',{exact:true});assert.deepEqual(await unit.locator('option').allTextContents(),['BRL','USD']);await unit.selectOption('USD');
+ const unit=p.locator('.studio-analysis').getByLabel('Moeda',{exact:true});await unit.waitFor({state:'visible'});assert.deepEqual(await unit.locator('option').allTextContents(),['BRL','USD']);await unit.selectOption('USD');
  await p.waitForSelector('.studio-analysis[data-unit="USD"]');assert.match(await p.locator('.studio-stats').textContent(),/Moeda: USD/);
  if(wantDuck){await p.waitForSelector('.studio-plot[data-rendered=echarts] canvas');const [download]=await Promise.all([p.waitForEvent('download'),p.locator('.studio-analysis').getByRole('button',{name:'Exportar PNG',exact:true}).click()]);assert.match(download.suggestedFilename(),/\.png$/);}
  await p.locator('.studio-analysis').getByRole('button',{name:'+ Fixar',exact:true}).click();await p.locator('#studioPins').click();await p.waitForSelector('.studio-board .studio-analysis[data-analysis-id="actual:system"]');
