@@ -49,6 +49,7 @@ jobs:
         run: |
           node apps-script/tests/engine.test.cjs
           node apps-script/tests/session.test.cjs
+          node apps-script/tests/charts.test.cjs
           node apps-script/ui/build-ui.cjs --check
           node apps-script/tests/browser-smoke.cjs --duck
       - name: Benchmark sintético ETL

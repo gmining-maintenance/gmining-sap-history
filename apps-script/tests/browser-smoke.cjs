@@ -17,8 +17,30 @@ const csv=(name,text)=>({name,mimeType:'text/csv',buffer:Buffer.from(text)});
  await p.locator('[data-tab=mb24]').click();await p.waitForSelector('#content h3:text("Reservas e materiais")');await p.waitForSelector('#content td:text("MANGUEIRA HIDRAULICA")');assert.match(await p.locator('#kpis').textContent(),/Redução positiva/);
  await p.locator('#content select').selectOption('unlinked');await p.waitForFunction(()=>document.querySelector('#content').textContent.includes('99999')&&document.querySelector('#content').textContent.includes('FILTRO'));assert.match(await p.locator('#content').textContent(),/FILTRO/);
  await p.locator('[data-tab=notes]').click();await p.waitForSelector('#content td:text("Nota sem OS")');await p.locator('#content select').selectOption('linked');await p.waitForSelector('#content td:text("Nota hidráulica")');
+ // Open the new catalog with both orders, compare currency partitions, filter, pin, and switch scopes.
+ await p.locator('#q').fill('');await p.waitForFunction(()=>document.querySelector('#filterSummary').textContent.startsWith('2 /'));
+ await p.locator('[data-tab=charts]').click();await p.waitForFunction(()=>document.querySelector('.studio-header h3')?.textContent.includes('1.205'));
+ if(wantDuck)await p.waitForSelector('.studio-plot[data-rendered=echarts] canvas');
+ assert.match(await p.locator('.studio-analysis').getAttribute('data-analysis-id'),/^os:month$/);
+ // Real categorical and matrix chart, not a placeholder screenshot.
+ await p.locator('.studio-featured [data-analysis-id="os:fleet:system"]').click();
+ await p.waitForSelector('.studio-analysis[data-analysis-id="os:fleet:system"]');
+ if(wantDuck)await p.waitForSelector('.studio-plot[data-rendered=echarts] canvas');
+ assert.equal(await p.locator('.studio-analysis').getAttribute('data-mode'),'heatmap');
+ await p.locator('#studioSearch').fill('Custo real SAP informado · Sistema');
+ await p.locator('.studio-card[data-analysis-id="actual:system"]').click();
+ await p.waitForSelector('.studio-analysis[data-analysis-id="actual:system"]');
+ const unit=p.locator('.studio-analysis').getByLabel('Moeda',{exact:true});assert.deepEqual(await unit.locator('option').allTextContents(),['BRL','USD']);await unit.selectOption('USD');
+ await p.waitForSelector('.studio-analysis[data-unit="USD"]');assert.match(await p.locator('.studio-stats').textContent(),/Moeda: USD/);
+ if(wantDuck){await p.waitForSelector('.studio-plot[data-rendered=echarts] canvas');const [download]=await Promise.all([p.waitForEvent('download'),p.locator('.studio-analysis').getByRole('button',{name:'Exportar PNG',exact:true}).click()]);assert.match(download.suggestedFilename(),/\.png$/);}
+ await p.locator('.studio-analysis').getByRole('button',{name:'+ Fixar',exact:true}).click();await p.locator('#studioPins').click();await p.waitForSelector('.studio-board .studio-analysis[data-analysis-id="actual:system"]');
+ await p.locator('#studioLibrary').click();await p.locator('.studio-featured [data-analysis-id="noteOrphan:priority"]').click();await p.waitForSelector('.studio-analysis[data-analysis-id="noteOrphan:priority"]');
+ await p.locator('#studioScope').selectOption('unlinked');await p.waitForFunction(()=>document.querySelector('.studio-analysis')?.textContent.includes('Sem OS correspondente na carga'));
+ if(wantDuck)await p.waitForSelector('.studio-plot[data-rendered=echarts] canvas');
+ // CSV export exposes aggregated rows, and the underlying global OS recorte remains intact.
+ await p.locator('#q').fill('70001');await p.waitForFunction(()=>document.querySelector('#filterSummary').textContent.startsWith('1 /'));
  await p.locator('[data-tab=orders]').click();await p.waitForSelector('td button:text("70001")');await p.locator('td button:text("70001")').click();await p.waitForSelector('#content h3:text("OS 70001")');assert.match(await p.locator('#content').textContent(),/Evidências e restrições/);assert.match(await p.locator('#content').textContent(),/MANGUEIRA HIDRAULICA/);
  if(wantDuck)assert.match(await p.locator('#dbBadge').textContent(),/DuckDB WASM ativo/);
- if(process.env.HI_SCREENSHOT)await p.screenshot({path:process.env.HI_SCREENSHOT,fullPage:true});assert.deepEqual(errors,[]);console.log('PASS: interface, carga local, filtros, MB24, notas, órfãs e dossiê. Motor: '+await p.locator('#dbBadge').textContent());
+ if(process.env.HI_SCREENSHOT)await p.screenshot({path:process.env.HI_SCREENSHOT,fullPage:true});assert.deepEqual(errors,[]);console.log('PASS: interface, carga local, filtros, MB24, notas, órfãs, dossiê, estúdio, heatmap, moedas, PNG e painel. Motor: '+await p.locator('#dbBadge').textContent());
  }catch(e){for(const p of browser.contexts().flatMap(c=>c.pages()))console.error('Snapshot dashboard:',(await p.locator('main').innerText().catch(()=>'' )).slice(0,3000));throw e}finally{await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
