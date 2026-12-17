@@ -34,8 +34,8 @@ function readInput_(book,name,required){
  if(!required.every(x=>h.some(v=>globalThis.SAPAnalytics.norm(v)===globalThis.SAPAnalytics.norm(x))))throw Error('Cabeçalhos incompatíveis em '+name+' (exigidos: '+required.join(', ')+')');
  let m=[h];for(let i=2;i<=last;i+=4000)m=m.concat(s.getRange(i,1,Math.min(4000,last-i+1),width).getValues());return m
 }
-function readProjected_(book,name,fields){
- const s=sheet_(book,name),h=header_(s).map(globalThis.SAPAnalytics.norm),cols=fields.map(f=>h.indexOf(globalThis.SAPAnalytics.norm(f))+1);
+function readProjected_(book,name,fields,optional=[]){
+ const s=sheet_(book,name),norm=globalThis.SAPAnalytics.norm,h=header_(s).map(norm);fields=withIdentityFields_(fields,optional).filter(f=>fields.some(x=>norm(x)===norm(f))||h.includes(norm(f)));const cols=fields.map(f=>h.indexOf(norm(f))+1);
  const missing=fields.filter((_,i)=>cols[i]<=0);if(missing.length)throw Error('Contrato '+name+' alterado. Colunas ausentes: '+missing.join(', '));
  const count=s.getLastRow()-1;if(count<=0)return [fields];
  // Ler somente colunas de negócio autorizadas; não buscar raw JSON, comentários ou usuários.
@@ -72,7 +72,7 @@ function atualizarAnalise(){
   const input={orders:readInput_(b,'SAP_ORDENS',['Ordem','Texto breve','Tipo de ordem']),notes:readInput_(b,'SAP_NOTAS',['Nota','Ordem','Descrição']),res:readInput_(b,'SAP_RESERVAS',['Nº reserva','Ordem','Material','Quantidade reduzida','Quantidade diferença']),terms:readInput_(b,'MAPA_TERMOS',['Termo','Sistema','Ativo']),fmea:readInput_(b,'FMEA_REFERENCIAS',['ID','Sistema','Sintoma','Ativo'])},sourceAudit=[];
   for(const [key,role,tab,fields] of HI_SOURCE){
    if(key==='sosOrders'&&input.orders.length>1||key==='sosNotes'&&input.notes.length>1)continue;
-   input[key]=readProjected_(sources[role],tab,fields.split(','));sourceAudit.push([stamp,'Fonte '+role+'/'+tab,input[key].length-1,'Leitura de colunas permitidas']);
+   input[key]=readProjected_(sources[role],tab,fields.split(','),['sosOrders','sosNotes'].includes(key)?identityHeaders_():[]);sourceAudit.push([stamp,'Fonte '+role+'/'+tab,input[key].length-1,'Leitura de colunas permitidas']);
   }
   const result=HI.build(input,stamp);
   for(const name of HI_OUTPUT.filter(n=>n!=='AUDITORIA'))write_(sheet_(b,name),HI.schema[name],result[name]);
@@ -100,6 +100,8 @@ const HI_UPLOAD_FIELDS={
  notes:['Nota','Ordem','Campo de ordenação','Equipamento','Descrição','Tipo de nota','Data da nota','Criado em','Status do sistema','Local de instalação','Denominação do conjunto','Status usuário','Prioridade','Denominação do objeto técnico','Conjunto','Modificado em'],
  res:['Nº reserva','Item da reserva','Ordem','Material','Texto breve material','Unid.medida básica','Qtd.necessária','Quantidade diferença','Quantidade reduzida','Item foi eliminado','Com registro final','Permitido movimento','Data da necessidade','Qtd. UM registro']
 };
+function identityHeaders_(){const A=globalThis.SAPAnalytics;return Object.keys(A.identityFields).flatMap(k=>A.fields[k])}
+function withIdentityFields_(fields,optional){const norm=globalThis.SAPAnalytics.norm,seen=new Set();return [...fields,...optional].filter(x=>{const k=norm(x);if(seen.has(k))return false;seen.add(k);return true})}
 function sessionSpecs_(){
  const a=HI_SOURCE.map(([key,role,tab,fields])=>({key,role,tab,fields:fields.split(','),required:fields.split(','),kind:'context'}));
  a.find(x=>x.key==='sosOrders').kind='orders';a.find(x=>x.key==='sosNotes').kind='notes';
@@ -111,7 +113,7 @@ function sessionSpecs_(){
    {key:'rawNotes',role:'SOS',tab:'RAW_SAP_BACKLOG_IMPORT',fields:HI_UPLOAD_FIELDS.notes,required:['Nota','Ordem','Descrição'],kind:'notes'},
    {key:'terms',role:'BASE',tab:'MAPA_TERMOS',fields:HI.schema.MAPA_TERMOS,required:HI.schema.MAPA_TERMOS,kind:'context'},
    {key:'fmea',role:'BASE',tab:'FMEA_REFERENCIAS',fields:HI.schema.FMEA_REFERENCIAS,required:HI.schema.FMEA_REFERENCIAS,kind:'context'}
- );return a
+ );for(const spec of a)if(spec.kind==='orders'||spec.kind==='notes')spec.fields=withIdentityFields_(spec.fields,identityHeaders_());return a
 }
 function sessionBook_(role,cfg,cache){
  if(!cache[role])cache[role]=SpreadsheetApp.openById(cfg['HI_'+role+'_ID']);return cache[role]

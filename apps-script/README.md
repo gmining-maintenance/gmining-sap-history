@@ -88,3 +88,10 @@ Abra **Estúdio de visualizações** pela navegação ou pela Visão Geral. O ca
 - Boxplot usa quartis interpolados, min/máx e pelo menos quatro valores por grupo. Dispersão exige pares válidos da mesma observação, com moeda separada quando aplicável; não implica relação causal.
 
 **Atualização da v2 → v3:** substitua apenas o `Index.html` completo gerado no projeto Apps Script existente e publique uma nova versão. `Code.gs` e `Engine.gs` não foram alterados nesta atualização. Para contribuições, edite `ui/chart-core.js` (catálogo, contratos, agregação), `ui/chart-ui.js` (visualização), `ui/Index.template.html` e `ui/client.js` e execute `node apps-script/ui/build-ui.cjs`. Teste `node apps-script/tests/charts.test.cjs` e o smoke test de navegador conforme o fluxo anterior.
+
+
+### Identidade operacional dos ativos
+
+A chave canônica é a TAG numérica `XXX-XXX` (zeros à esquerda preservados). IW38/IW39 e IW29 examinam separadamente Campo de ordenação, Equipamento, Denominação/Descrição do objeto técnico e Local de instalação, também aceitando as variantes de cabeçalho normalizadas do ecossistema. A descrição do local e os vínculos exatos de equipamento/local do cadastro são recursos adicionais. Uma TAG única no Campo de ordenação tem precedência; divergências são registradas e impedem treinamento de associações e recorrência por identidade conflitante. Sem essa prioridade, candidatos explícitos distintos não são resolvidos arbitrariamente. IDs SAP puramente numéricos não são convertidos em TAGs. O dossiê exibe os campos originais e a evidência da identidade; Auditoria apresenta cobertura, origem e conflitos. Filtros, agregações e vínculos corporativos usam a TAG. Ordens sem TAG continuam disponíveis.
+
+Para bases de entrada já existentes, preserve os cabeçalhos e inclua, se disponíveis no exporte, `Campo de ordenação`, `Equipamento`, `Denominação do objeto técnico` e `Local de instalação`. Não é preciso recriar nem migrar as abas de saída. As fontes externas permanecem somente leitura.

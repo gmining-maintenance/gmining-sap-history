@@ -13,3 +13,26 @@ const c=S.build({orders:input.orders});assert.equal(c.hasMB24,false);assert.equa
 assert.equal(S.csv('a;b\r\n"x;y";"x""z"')[1][0],'x;y');assert.equal(S.csv('a;b\r\n"x;y";"x""z"')[1][1],'x"z');
 assert.equal(S.project(a).orders.rid.length,2);assert.equal(S.project(a).links.order_id.length,2);
 console.log('PASS: deduplicação OS, vínculos de notas, MB24, filtros, moeda, ausência de fontes e CSV.');
+const ident=S.build({
+ orders:[['Ordem','Texto breve','Tipo de ordem','Campo de ordenação','Equipamento','Descrição do Objeto Técnico','Local de instalação'],
+ ['1','','PM01','sem TAG','30000','TAG 040-001',''],
+ ['2','','PM01','','040 – 002','',''],
+ ['3','','PM01','','90000','','SITE-040-003'],
+ ['4','','PM01','040-004','40000','040-005','']],
+ notes:[['Nota','Ordem','Descrição','Campo de ordenação','Equipamento','Descrição do Objeto Técnico','Local de instalação'],['101','1','Reparo','sem TAG','','040-001','']]
+});
+const byId=new Map(ident.orders.map(o=>[o.id,o]));
+assert.equal(byId.get('1').tag,'040-001');assert.equal(byId.get('1').sort,'sem TAG');assert.equal(byId.get('2').tag,'040-002');assert.equal(byId.get('3').tag,'040-003');
+assert.equal(byId.get('4').tag,'040-004');assert.ok(byId.get('4').identityConflict);assert.equal(ident.notes[0].tag,'040-001');
+assert.equal(S.select(ident,{tag:'040-003'}).length,1);assert.equal(S.select(ident,{q:'SITE-040-003'}).length,1);
+console.log('PASS: aliases do objeto técnico, filtros, notas, campos brutos e divergências.');
+// Corporate source projection permits the four SAP identity fields if present,
+// without reading unrelated/sensitive columns or requiring newly optional headers.
+vm.runInContext(fs.readFileSync(path.join(__dirname,'../Code.gs'),'utf8'),ctx);
+const mockHeaders=['ordem_sap','objeto_tecnico','Campo de ordenação','Descrição do Objeto Técnico','Equipamento','Local de instalação','campo_privado'];
+const mockData=[mockHeaders,['1','texto','040-001','CAT 040-001','10001','SITE-040-001','não ler']];
+ctx.mockSpreadsheet={getSheetByName:()=>({getLastColumn:()=>mockHeaders.length,getLastRow:()=>mockData.length,getRange:(start,col,n,w)=>({getValues:()=>mockData.slice(start-1,start-1+n).map(r=>r.slice(col-1,col-1+w))})})};
+const projected=vm.runInContext("readProjected_(mockSpreadsheet,'SAP_OS_DB',['ordem_sap','objeto_tecnico'],identityHeaders_())",ctx);
+for(const col of ['Campo de ordenação','Descrição do objeto técnico','Equipamento','Local de instalação'])assert.ok(projected[0].some(x=>ctx.SAPAnalytics.norm(x)===ctx.SAPAnalytics.norm(col)),col);
+assert.ok(!projected[0].includes('campo_privado'));
+console.log('PASS: projeção Apps Script permite os campos opcionais de identidade, sem colunas alheias.');

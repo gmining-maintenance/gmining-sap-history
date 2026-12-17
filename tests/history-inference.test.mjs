@@ -49,7 +49,7 @@ test('optional local kit master enriches abbreviated names and matches fleet sig
  assert.equal(rel.kitRows.length,3);assert.equal(rows[0].kitMatch.coverage,1);assert.equal(rows[0].kitMatch.precision,1);assert.equal(rows[0].nature,'Sistemática / preventiva');assert.equal(rows[0].system,'Múltiplos sistemas');assert.equal(rows[1].nature,'Corretiva declarada');assert.equal(rows[1].materialConflict,true);assert.ok(rows[0].materialEvidence[0].catalogEvidence.length);
 });
 test('historical association needs support and independent assets; duplicates do not inflate it',()=>{
- const rows=[],parts=[];for(let i=1;i<=22;i++){rows.push(os(String(i),'Reparo de freio','ENTE','','001-001',String(i%3+1)));parts.push(mr(String(i),'900','FILTRO 900'),mr(String(i),'900','FILTRO 900'));}
+ const rows=[],parts=[];for(let i=1;i<=22;i++){rows.push(os(String(i),'Reparo de freio','ENTE','','001-00'+(i%3+1),String(i%3+1)));parts.push(mr(String(i),'900','FILTRO 900'),mr(String(i),'900','FILTRO 900'));}
  rows.push(os('99','Serviço'));parts.push(mr('99','900','FILTRO 900'));
  const {rows:result}=build(rows,parts);
  const r=result.find(x=>x.id==='99');assert.equal(r.system,'Freios');assert.equal(r.confidence,'Material · associação histórica');assert.equal(r.materialEvidence[0].history.support,22);

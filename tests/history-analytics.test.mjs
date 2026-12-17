@@ -6,3 +6,11 @@ test('semântica prudente',()=>{assert.equal(E.classify('SOS óleo com limalhas'
 test('última modificação e valores ausentes',()=>{let old=E.read([header,[46000,'Vazamento freio','PM01','1','001',100,100,50,50,'LIB','2',46002]]),newer=E.read([header,[46000,'Vazamento freio','PM01','1','001',100,100,'','','ENTE','2',46003]]);let m=E.merge([newer,old]);assert.equal(m.duplicates,1);assert.equal(m.conflicts,1);assert.equal(m.rows[0].costReal,null)});
 test('recorrência não inclui não executadas',()=>{let b=E.read([header,[46000,'Vazamento freio','PM01','1','001',0,0,0,0,'ENTE','2',46000],[46005,'Vazamento freio','PM01','2','001',0,0,0,0,'ENTE','2',46005],[46006,'Vazamento freio','PM01','3','001',0,0,0,0,'ENCE NEXE','2',46006]]);let a=E.recurrence(b.rows,'entry',30);assert.equal(a.length,1);assert.equal(a[0].days,5)});
 test('datas e números',()=>{assert.equal(E.number('1.234,56'),1234.56);assert.equal(E.number(''),null);assert.equal(E.date('31/02/2026'),'');assert.equal(E.date('15/12/2026'),'2026-12-15')});
+
+test('TAG is primary; inspect all four fields, normalize separators and reject ambiguous/partial keys',()=>{
+ const h=['Ordem','Texto breve','Tipo de ordem','Campo de ordenação','Equipamento','Descrição do Objeto Técnico','Local de instalação'];
+ const rows=E.read([h,['1','','PM01','SEM TAG','10001','CAT 040-001',''],['2','','PM01','', '040 – 002','',''],['3','','PM01','','10003','','1412-MINA-040-003-HYSY'],['4','','PM01','040-004','10004','040-005',''],['5','','PM01','','040-006','040-007',''],['6','','PM01','040-008 / 040-009','10006','',''],['7','','PM01','','1040-010','040-0112',''],['8','','PM01','040-001','99999','','']]).rows;
+ assert.deepEqual(Array.from(rows,r=>r.tag),['040-001','040-002','040-003','040-004','','','','040-001']);
+ assert.equal(rows[0].asset,rows[7].asset);assert.equal(rows[3].identityConflict,true);assert.equal(rows[4].identityConflict,true);assert.equal(rows[5].identityConflict,true);
+ assert.equal(rows[2].identitySource,'Local de instalação');assert.equal(rows[6].identityConflict,false);
+});

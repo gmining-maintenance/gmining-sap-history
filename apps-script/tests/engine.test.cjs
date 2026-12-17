@@ -15,7 +15,7 @@ res:[['Nº reserva','Ordem','Material','Texto breve material','Quantidade reduzi
 const o=HI.build(input,asOf);const f=Object.fromEntries(o.FATO_OS.map(r=>[r[0],r]));const a=o.PAINEL_ATIVOS.find(r=>r[0]==='111-001');
 assert.equal(f[70001][13],'Hidráulico');assert.equal(f[70002][13],'Não identificado');assert.match(f[70002][23],/temporal/);
 assert.equal(f[70004][24],'SIM');assert.equal(f[70003][17],'Não determinada');assert.match(f[70003][27],/FC-HOSE/);
-assert.equal(f[70005][2],'');assert.match(f[70005][23],/Identidade conflitante/);assert.equal(f[70006][13],'Transmissão / trem de força');assert.equal(f[70006][20],1);assert.equal(f[70007][13],'Não identificado');assert.equal(f[70007][21],1);
+assert.equal(f[70005][2],'111-001');assert.match(f[70005][23],/Identidade conflitante/);assert.equal(f[70006][13],'Transmissão / trem de força');assert.equal(f[70006][20],1);assert.equal(f[70007][13],'Não identificado');assert.equal(f[70007][21],1);
 assert.equal(a[13],-100);assert.equal(a[16],1);assert.equal(a[17],1);assert.equal(a[18],1);assert.equal(a[19],1);assert.equal(a[20],0);
 assert.equal(o.FATO_OS.length,7);assert.equal(o.FATO_OS.reduce((s,r)=>s+(r[22]||0),0),213);
 for(const [name,rs] of Object.entries(o))for(const row of rs)assert.equal(row.length,HI.schema[name].length,name);
@@ -32,3 +32,37 @@ const hist=Object.fromEntries(HI.build(history,asOf).FATO_OS.map(r=>[r[0],r]));
 assert.equal(hist[80004][13],'Não identificado','não treinar com OS que termina no futuro');
 assert.equal(hist[80005][13],'Transmissão / trem de força','associação histórica somente após 3 OS anteriores');
 console.log('PASS: calibração material/ativo sem uso de OS encerradas após ordem-alvo.');
+
+// Four source columns are independent; the unique sort TAG outranks SAP-ID
+// contradictions, but conflicting records remain excluded from learning.
+const ids=HI.build({
+ pm:input.pm,
+ ce:[['Ativo_ID','Codigo_Ativo','Equipamento_SAP','Local_Instalacao_SAP'],['AT1','111-001','10001','CAD-A']],
+ orders:[['Ordem','Texto breve','Tipo de ordem','Campo de ordenação','Equipamento','Descrição do Objeto Técnico','Local de instalação'],
+ ['1','','PM01','texto sem TAG','10002','CAT 111-002',''],
+ ['2','','PM01','','111 – 001','',''],
+ ['3','','PM01','','','','1412-MINA-111-002-HYSY'],
+ ['4','','PM01','111-001','10002','111-002',''],
+ ['5','','PM01','','111-001','111-002',''],
+ ['6','','PM01','111-001 / 111-002','','',''],
+ ['7','','PM01','','10002','',''],
+ ['8','','PM01','','','','CAD-A'],
+ ['9','','PM01','','999999','',''],
+ ['10','','PM01','','10001','','']],
+ notes:[['Nota','Ordem','Descrição','Campo de ordenação','Equipamento','Descrição do Objeto Técnico','Local de instalação'],
+ ['101','10','REPARAR FREIO','SEM TAG','','111-002',''],
+ ['102','2','REPARAR FREIO','','','','111-001'],
+ ['103','3','REPARAR FREIO','111-002','','111-001','']]
+},asOf);
+const it=Object.fromEntries(ids.FATO_OS.map(r=>[r[0],r]));
+assert.deepEqual(Array.from({length:10},(_,i)=>it[i+1][2]),['111-002','111-001','111-002','111-001','','','111-002','111-001','','111-001']);
+assert.match(it[1][19],/Descrição do Objeto Técnico/);
+assert.match(it[4][23],/Identidade conflitante/);
+assert.match(it[5][23],/Identidade conflitante/);
+assert.match(it[6][23],/Identidade conflitante/);
+assert.match(it[7][19],/Cadastro · Equipamento SAP/);
+assert.match(it[8][19],/Cadastro · Local de instalação/);
+assert.match(it[10][23],/Nota 101 incompatível/);
+assert.equal(it[2][13],'Freios');assert.match(it[3][23],/Nota 103 incompatível/);
+assert.ok(ids.AUDITORIA.some(r=>r[1]==='OS com identidade conflitante'&&r[2]===3));
+console.log('PASS: TAG nos quatro campos, precedência do Campo de ordenação, conflitos, cadastro e notas.');
